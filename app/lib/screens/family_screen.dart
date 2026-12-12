@@ -1,16 +1,40 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../services/app_settings.dart';
 import '../services/family_service.dart';
 
-class FamilyScreen extends StatelessWidget {
+class FamilyScreen extends StatefulWidget {
   const FamilyScreen({super.key});
+
+  @override
+  State<FamilyScreen> createState() => _FamilyScreenState();
+}
+
+class _FamilyScreenState extends State<FamilyScreen> {
+  Timer? _tick;
+
+  @override
+  void initState() {
+    super.initState();
+    // Re-draw every 5 s so "updated X s ago" stays correct.
+    _tick = Timer.periodic(const Duration(seconds: 5), (_) => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final f = context.watch<FamilyService>();
-    final code = context.read<AppSettings>().familyCode;
+    final v = f.live;
+    final age = v == null ? null : DateTime.now().difference(v.receivedAt);
+    final stale = age == null || age.inSeconds > 60;
     return Scaffold(
       appBar: AppBar(
         title: const Text('ElderWatch · Family'),
@@ -27,20 +51,46 @@ class FamilyScreen extends StatelessWidget {
         children: [
           Card(
             child: ListTile(
-              leading: Icon(Icons.notifications_active,
-                  color: f.joined ? Colors.green : Colors.orange),
-              title: Text(f.joined ? 'Receiving alerts' : 'Connecting…'),
-              subtitle: Text('Family code $code'),
+              leading: Icon(Icons.favorite, color: stale ? Colors.red : Colors.green),
+              title: Text(v == null
+                  ? 'Waiting for data…'
+                  : stale
+                      ? 'No recent data (${_ago(age!)} ago)'
+                      : 'Live (updated ${_ago(age!)} ago)'),
+              subtitle: f.error == null ? null : Text(f.error!),
+            ),
+          ),
+          if (v != null)
+            GridView.count(
+              crossAxisCount: 2,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              crossAxisSpacing: 12,
+              mainAxisSpacing: 12,
+              childAspectRatio: 1.6,
+              children: [
+                _Tile('Heart rate', v.heartRate == 0 ? '--' : '${v.heartRate} bpm'),
+                _Tile('Temperature',
+                    v.tempC == null ? '--' : '${v.tempC!.toStringAsFixed(1)} °C'),
+                _Tile('Watch worn', v.worn ? 'Yes' : 'No'),
+                _Tile('Location',
+                    v.gpsFix ? '${v.lat!.toStringAsFixed(4)}, ${v.lon!.toStringAsFixed(4)}' : 'No GPS fix'),
+              ],
+            ),
+          const SizedBox(height: 16),
+          Text('Heart rate, last 30 min',
+              style: Theme.of(context).textTheme.titleMedium),
+          SizedBox(
+            height: 80,
+            child: CustomPaint(
+              painter: _Spark(f.history.map((p) => p.hr.toDouble()).toList(),
+                  Theme.of(context).colorScheme.primary),
+              size: Size.infinite,
             ),
           ),
           const SizedBox(height: 16),
-          Text('Alerts', style: Theme.of(context).textTheme.titleMedium),
-          if (f.alerts.isEmpty)
-            const Padding(
-              padding: EdgeInsets.only(top: 8),
-              child: Text(
-                  'Alerts appear as notifications. This list fills while the app is open or when you tap a notification.'),
-            ),
+          Text('Alerts, last hour', style: Theme.of(context).textTheme.titleMedium),
+          if (f.alerts.isEmpty) const Text('None'),
           for (final a in f.alerts)
             ListTile(
               leading: const Icon(Icons.warning_amber),
@@ -52,4 +102,57 @@ class FamilyScreen extends StatelessWidget {
       ),
     );
   }
+
+  String _ago(Duration d) =>
+      d.inMinutes >= 1 ? '${d.inMinutes} min' : '${d.inSeconds} s';
+}
+
+class _Tile extends StatelessWidget {
+  const _Tile(this.label, this.value);
+  final String label, value;
+
+  @override
+  Widget build(BuildContext context) => Card(
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(label, style: Theme.of(context).textTheme.labelMedium),
+              const SizedBox(height: 4),
+              Text(value, style: Theme.of(context).textTheme.titleLarge),
+            ],
+          ),
+        ),
+      );
+}
+
+class _Spark extends CustomPainter {
+  _Spark(this.values, this.color);
+  final List<double> values;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final pts = values.where((v) => v > 0).toList();
+    if (pts.length < 2) return;
+    final lo = pts.reduce((a, b) => a < b ? a : b) - 5;
+    final hi = pts.reduce((a, b) => a > b ? a : b) + 5;
+    final path = Path();
+    for (var i = 0; i < pts.length; i++) {
+      final x = size.width * i / (pts.length - 1);
+      final y = size.height * (1 - (pts[i] - lo) / (hi - lo));
+      i == 0 ? path.moveTo(x, y) : path.lineTo(x, y);
+    }
+    canvas.drawPath(
+        path,
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2);
+  }
+
+  @override
+  bool shouldRepaint(_Spark old) => old.values != values;
 }

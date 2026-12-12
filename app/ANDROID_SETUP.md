@@ -19,6 +19,8 @@ Add inside `<manifest>`, above `<application>`:
 <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
 <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="30"/>
 <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+<uses-permission android:name="android.permission.CAMERA"/>
+<uses-permission android:name="android.permission.INTERNET"/>
 ```
 
 ## Edit `android/app/build.gradle`
@@ -26,10 +28,15 @@ Add inside `<manifest>`, above `<application>`:
 ```gradle
 android {
     compileOptions { coreLibraryDesugaringEnabled true }
-    defaultConfig { minSdkVersion 21 }
+    defaultConfig { minSdkVersion 23 }
 }
 dependencies { coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.0.4' }
 ```
+
+## Firebase wiring
+After you put `google-services.json` in `android/app/`, apply the Google services plugin.
+Easiest: run `dart pub global activate flutterfire_cli` then `flutterfire configure` inside `app/`. It wires Gradle for you.
+Set `minSdkVersion 23` (the QR scanner needs it).
 
 ## Run
 Use a real phone. The emulator has no Bluetooth.

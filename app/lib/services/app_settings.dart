@@ -5,7 +5,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 enum AppRole { none, elder, family }
 
-/// Remembers who is using this phone (elder or family) and the family code.
+/// Remembers who uses this phone and the pairing token.
+/// The token is 128 random bits (32 hex chars). It is shared only through a QR code.
 class AppSettings extends ChangeNotifier {
   AppSettings._(this._prefs)
       : role = AppRole.values.firstWhere(
@@ -16,26 +17,40 @@ class AppSettings extends ChangeNotifier {
 
   final SharedPreferences _prefs;
   AppRole role;
+
+  /// The pairing token (kept under the old field name).
   String familyCode;
 
   static Future<AppSettings> load() async =>
       AppSettings._(await SharedPreferences.getInstance());
 
-  static String _newCode() {
-    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no look-alike 0/O/1/I
+  static String _newToken() {
     final r = Random.secure();
-    return List.generate(6, (_) => chars[r.nextInt(chars.length)]).join();
+    return List.generate(16, (_) => r.nextInt(256).toRadixString(16).padLeft(2, '0'))
+        .join();
   }
+
+  static String pairUri(String token) => 'elderwatch://pair/$token';
+
+  /// Returns the token if [raw] is a valid pairing QR payload, else null.
+  static String? parsePairUri(String raw) =>
+      RegExp(r'^elderwatch://pair/([0-9a-f]{32})$').firstMatch(raw.trim())?.group(1);
 
   Future<void> chooseElder() async {
     role = AppRole.elder;
-    if (familyCode.isEmpty) familyCode = _newCode();
+    if (familyCode.isEmpty) familyCode = _newToken();
     await _save();
   }
 
-  Future<void> chooseFamily(String code) async {
+  Future<void> chooseFamily(String token) async {
     role = AppRole.family;
-    familyCode = code.trim().toUpperCase();
+    familyCode = token;
+    await _save();
+  }
+
+  /// Elder side: makes a new token. Everyone paired before stops receiving data.
+  Future<void> rotateToken() async {
+    familyCode = _newToken();
     await _save();
   }
 

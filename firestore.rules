@@ -1,0 +1,19 @@
+rules_version = '2';
+// Paste into Firebase console > Firestore > Rules. See docs/DECISIONS.md D15.
+//
+// Access model: the pairing token (128 random bits) is part of the path.
+// Whoever knows it can read and write that one room. Nobody can list rooms,
+// so tokens cannot be discovered. Nothing can be deleted by clients.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /rooms/{token}/{col}/{docId} {
+      allow get: if col in ['live', 'hist', 'alerts'];
+      allow list: if col in ['hist', 'alerts'];
+      allow create, update: if col in ['live', 'hist', 'alerts']
+        && request.resource.data.keys().hasOnly(
+             ['hr', 'spo2', 'tempC', 'lat', 'lon', 'worn', 'gpsFix',
+              'fall', 'battery', 'at', 'type', 'value']);
+      allow delete: if false;
+    }
+  }
+}

@@ -1,3 +1,5 @@
+import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:onesignal_flutter/onesignal_flutter.dart';
 import 'package:provider/provider.dart';
@@ -6,26 +8,32 @@ import 'ble/watch_service.dart';
 import 'screens/family_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/role_screen.dart';
+import 'services/app_config.dart';
 import 'services/app_settings.dart';
 import 'services/cloud_sink.dart';
+import 'services/composite_cloud_sink.dart';
 import 'services/family_service.dart';
+import 'services/firestore_cloud_sink.dart';
 import 'services/notification_service.dart';
 import 'services/onesignal_cloud_sink.dart';
-
-// Passed at build time, never committed:
-//   flutter run --dart-define=ONESIGNAL_APP_ID=... --dart-define=ONESIGNAL_REST_KEY=...
-const _osAppId = String.fromEnvironment('ONESIGNAL_APP_ID');
-const _osRestKey = String.fromEnvironment('ONESIGNAL_REST_KEY');
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final settings = await AppSettings.load();
   final notifier = NotificationService();
   await notifier.init();
-  if (_osAppId.isNotEmpty) {
-    OneSignal.initialize(_osAppId);
+
+  if (AppConfig.osAppId.isNotEmpty) {
+    OneSignal.initialize(AppConfig.osAppId);
     await OneSignal.Notifications.requestPermission(true);
   }
+  try {
+    await Firebase.initializeApp(); // needs google-services.json (see README)
+    AppConfig.firebaseReady = true;
+  } catch (e) {
+    debugPrint('Firebase not configured: $e');
+  }
+
   runApp(
     MultiProvider(
       providers: [
@@ -60,14 +68,20 @@ class _ElderRoot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final token = context.watch<AppSettings>().familyCode;
     return ChangeNotifierProvider(
+      key: ValueKey(token), // new token -> fresh service and sinks
       create: (ctx) {
-        final code = ctx.read<AppSettings>().familyCode;
-        // Without OneSignal credentials, alerts stay on this phone only.
-        final CloudSink sink = (_osAppId.isEmpty || _osRestKey.isEmpty)
-            ? NoopCloudSink()
-            : OneSignalCloudSink(
-                appId: _osAppId, restKey: _osRestKey, familyCode: code);
+        final sinks = <CloudSink>[
+          if (AppConfig.pushConfigured)
+            OneSignalCloudSink(
+                appId: AppConfig.osAppId,
+                restKey: AppConfig.osRestKey,
+                familyCode: token),
+          if (AppConfig.firebaseReady) FirestoreCloudSink(token),
+        ];
+        final CloudSink sink =
+            sinks.isEmpty ? NoopCloudSink() : CompositeCloudSink(sinks);
         return WatchService(ctx.read<NotificationService>(), sink)..start();
       },
       child: const HomeScreen(),

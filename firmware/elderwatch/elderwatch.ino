@@ -32,6 +32,7 @@
 #define ALERT_COOLDOWN_MS 300000UL
 #define LINK_LOST_BUZZ_MS 20000UL
 #define VITALS_PERIOD_MS 2000UL
+#define VITALS_PERIOD_IDLE_MS 10000UL  // watch not worn: nothing to measure, send less
 
 // ---------- BLE UUIDs (must match app/lib/ble/ble_uuids.dart) ----------
 #define SVC_UUID "7d1e0001-5a3c-4b7e-9c11-2f6a8b0d4e01"
@@ -91,6 +92,8 @@ bool wasWorn = true;
 unsigned long buzzUntil = 0;
 unsigned long lastLinkBuzz = 0;
 
+bool hrAsleep = false;
+unsigned long vitalsPeriod = VITALS_PERIOD_MS;
 uint16_t seqNo = 0;
 unsigned long lastVitalsMs = 0;
 unsigned long lastImuMs = 0;
@@ -142,7 +145,12 @@ void flushAlert() {
 
 // ---------- BLE callbacks ----------
 class ServerCB : public NimBLEServerCallbacks {
-  void onConnect(NimBLEServer *s) { bleConnected = true; everConnected = true; }
+  void onConnect(NimBLEServer *s, ble_gap_conn_desc *desc) {
+    bleConnected = true; everConnected = true;
+    // Power: 30-60 ms interval, radio may skip 4 events when idle, 4 s supervision timeout.
+    // Android may override these. (D16)
+    s->updateConnParams(desc->conn_handle, 24, 48, 4, 400);
+  }
   void onDisconnect(NimBLEServer *s) {
     bleConnected = false; disconnectedSince = millis();
     NimBLEDevice::startAdvertising();
@@ -222,6 +230,7 @@ void sendVitals(bool worn, float tempC) {
 }
 
 void setup() {
+  setCpuFrequencyMhz(80);  // Power: 80 MHz is the lowest speed that keeps BLE working (D16)
   Serial.begin(115200);
   pinMode(PIN_BUZZER, OUTPUT); digitalWrite(PIN_BUZZER, LOW);
   pinMode(PIN_CONTACT, INPUT);
@@ -252,7 +261,7 @@ void loop() {
   unsigned long now = millis();
 
   while (Serial2.available()) gps.encode(Serial2.read());
-  updateHeartRate();
+  if (!hrAsleep) updateHeartRate();
   if (now - lastImuMs >= 20) { lastImuMs = now; updateFall(); }  // ~50 Hz
 
   if (buzzUntil && now >= buzzUntil) { buzzUntil = 0; digitalWrite(PIN_BUZZER, LOW); }
@@ -262,9 +271,13 @@ void loop() {
     lastLinkBuzz = now; buzz(400);
   }
 
-  if (now - lastVitalsMs >= VITALS_PERIOD_MS) {
+  if (now - lastVitalsMs >= vitalsPeriod) {
     lastVitalsMs = now;
     bool worn = digitalRead(PIN_CONTACT) == HIGH;
+    // Power: heart sensor LEDs are a big draw. Switch them off when the watch is off the wrist.
+    if (!worn && !hrAsleep) { hrSensor.shutDown(); hrAsleep = true; bpmAvg = 0; }
+    else if (worn && hrAsleep) { hrSensor.wakeUp(); hrAsleep = false; }
+    vitalsPeriod = worn ? VITALS_PERIOD_MS : VITALS_PERIOD_IDLE_MS;
     float t = readTemperatureC();
     checkAlerts(worn, t);
     sendVitals(worn, t);

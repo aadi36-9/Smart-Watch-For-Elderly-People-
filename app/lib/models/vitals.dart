@@ -59,6 +59,14 @@ class WatchAlert {
   final DateTime at;
   WatchAlert(this.type, this.value, this.at);
 
+  /// Rebuilds an alert from its database record.
+  static WatchAlert? fromName(String name, int value, DateTime at) {
+    for (final t in AlertType.values) {
+      if (t.name == name) return WatchAlert(t, value, at);
+    }
+    return null;
+  }
+
   static WatchAlert? parse(List<int> bytes) {
     if (bytes.length < 3) return null;
     final d = ByteData.sublistView(Uint8List.fromList(bytes));

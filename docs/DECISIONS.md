@@ -41,10 +41,10 @@ Confidence tags: **[Certain]** hard fact, **[Likely]** strong inference, **[Gues
   - **Why not Firebase push:** [Certain] FCM is free, but sending needs trusted server code. Cloud Functions need the paid Blaze plan (card). The shortcut of embedding a service-account key in the app exposes the whole Firebase project.
   - **Why not ntfy.sh:** Topics are public-by-name. Health and GPS data should not sit on an open channel.
   - **Why not WhatsApp / SMS:** [Likely] Paid. WhatsApp needs business verification. SMS in India needs DLT registration.
-  - **Pairing:** The elder app makes a 6-character family code. Each family phone enters it and logs in to OneSignal as `family-<code>`. The elder app sends to that id. Anyone who knows the code receives alerts, so treat it like a password.
+  - **Pairing:** The elder app makes a 128-bit random token and shows it as a QR code (D14). Each family phone scans it and logs in to OneSignal as `family-<token>`. The elder app pushes to that id.
   - **Risk:** [Certain] The OneSignal REST API key is inside the elder app build. Anyone who extracts it can send pushes to your app. OK for a prototype, not for a product. It is passed with `--dart-define`, never committed.
   - **Unconfirmed:** [Guessing] That the free plan allows REST API sending. Test this first.
-  - **Limit:** Family sees alerts only. There is no live vitals view for family, because that needs a database. Alert history on the family phone only fills while the app is open or when a notification is tapped.
+  - **Live vitals for family:** see D15 (database).
   - **Setup cost:** OneSignal needs an FCM credential. That is a free Firebase project (Spark plan, no card) whose service-account key you upload to OneSignal.
   - **Status:** Built, untested.
 - **Rejected:** Direct watch→family BLE (range), Telegram (no app feel), Firebase (see above).
@@ -96,3 +96,38 @@ Confidence tags: **[Certain]** hard fact, **[Likely]** strong inference, **[Gues
 - Fever: 38.0 °C or above.
 - Each alert type has a cooldown so family is not spammed.
 - This is a prototype. It is not a medical device.
+
+## D14. QR code pairing, with a long random token
+- **Chosen:** Elder phone shows a QR code holding `elderwatch://pair/<32 hex chars>` (128 random bits). Family scans it with the app camera.
+- **Rejected:** Typed 6-character code.
+- **Why:** [Certain] A 6-character code has about 1 billion combinations and gets typed, shouted and shoulder-surfed. 128 random bits cannot be guessed. Nobody types it, so it can be long.
+- **Honest limit:** [Certain] A QR code is still a secret. Anyone who photographs it gets in. So the QR sits behind a "Pair family" button, not on the main screen.
+- **Revoking:** "New code (unpair all)" makes a new token. Old family phones stop receiving data. Family must scan again.
+- **Cost:** needs the camera permission on the family phone.
+
+## D15. Database for live vitals: Firestore, as a fixed-size overwrite loop
+- **Your requirement:** data must not fill the free limit; delete after 15-30 minutes.
+- **Chosen:** Do not delete at all. Overwrite.
+  - `rooms/{token}/live/latest`: one document, rewritten every 15 s.
+  - `rooms/{token}/hist/{0..29}`: 30 documents, one per minute, reused on a 30-minute loop. This feeds the 30-minute heart-rate graph.
+  - `rooms/{token}/alerts/{minute%60}_{type}`: alerts, reused on a 60-minute loop.
+- **Why:** A delete job needs a server (Cloud Functions needs a card) or the phone to be on. An overwrite loop needs neither. Storage is fixed at about 100 small documents per elder. Data older than 30 minutes (or 60 for alerts) is overwritten as new data arrives and hidden by the app.
+- **Why Firestore:** Free Spark plan, no card, live updates to family phones, and the Firebase project already exists for the OneSignal key (D5).
+- **Quota math:** [Likely] The Spark limits are about 20,000 writes and 50,000 reads per day. We write at most about 5,760 (live) + 1,440 (history) per day, plus alerts. Each family phone reads about 5,760 per day. [Guessing] Check the current limits in the Firebase console.
+- **Access control:** `firestore.rules`. The token is part of the path. Rooms cannot be listed, so tokens cannot be found. Clients cannot delete. Writes accept only known fields.
+- **Risks:** [Certain] Anyone holding the token can also write fake data into that room. This is a prototype. [Certain] Data stops when the elder phone is off or out of range. The family screen shows "No recent data" after 60 s.
+- **Offline:** Only one write may wait at a time, so the queue cannot pile up.
+- **Medical data warning:** This is health and location data on a third-party service. Fine for a college prototype with test data. A product needs consent, encryption review and compliance work (India's DPDP Act).
+
+## D16. Power saving (what we did and what we could not)
+- **Reality:** [Certain] The ESP32 is not a smartwatch chip. Expect hours to about a day on a small battery, not days.
+- **Done in firmware (all small, untested on hardware):**
+  - CPU at 80 MHz instead of 240 MHz (`setCpuFrequencyMhz(80)`).
+  - BLE connection interval 30-60 ms with slave latency 4, so the radio sleeps between events.
+  - Heart sensor switched off when the contact sensor says the watch is off the wrist.
+  - Vitals sent every 10 s (not 2 s) when not worn.
+- **Not done, would help most:**
+  - [Likely] GPS is the biggest drain (the NEO-6M draws tens of mA continuously). The real fix is a transistor or MOSFET that cuts GPS power, turning it on for a minute every few minutes or only after an alert. This needs a hardware change.
+  - ESP32 light sleep between sensor reads. Needs more careful firmware work and testing.
+  - A fuel gauge for real battery percentage. The packet reports "unknown" for now.
+- **Why not more:** Without the real board, any deeper tuning is guessing.

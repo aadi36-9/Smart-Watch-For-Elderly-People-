@@ -2,22 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../services/app_settings.dart';
+import 'scan_screen.dart';
 
-class RoleScreen extends StatefulWidget {
+class RoleScreen extends StatelessWidget {
   const RoleScreen({super.key});
-
-  @override
-  State<RoleScreen> createState() => _RoleScreenState();
-}
-
-class _RoleScreenState extends State<RoleScreen> {
-  final _code = TextEditingController();
-
-  @override
-  void dispose() {
-    _code.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -35,23 +23,16 @@ class _RoleScreenState extends State<RoleScreen> {
             icon: const Icon(Icons.watch),
             label: const Text('The person wearing the watch'),
           ),
-          const SizedBox(height: 32),
-          const Text('Or a family member? Enter the code shown on their phone:'),
-          const SizedBox(height: 8),
-          TextField(
-            controller: _code,
-            textCapitalization: TextCapitalization.characters,
-            maxLength: 6,
-            decoration: const InputDecoration(
-                border: OutlineInputBorder(), labelText: 'Family code'),
-          ),
+          const SizedBox(height: 16),
           FilledButton.tonalIcon(
-            onPressed: () {
-              if (_code.text.trim().length == 6) settings.chooseFamily(_code.text);
-            },
-            icon: const Icon(Icons.family_restroom),
-            label: const Text('Join as family'),
+            onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const ScanScreen())),
+            icon: const Icon(Icons.qr_code_scanner),
+            label: const Text('Family member: scan QR code'),
           ),
+          const SizedBox(height: 16),
+          const Text(
+              'The QR code is on the watch wearer\'s phone, under "Pair family".'),
         ],
       ),
     );

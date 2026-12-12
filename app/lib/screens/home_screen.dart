@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 import '../ble/watch_service.dart';
 import '../services/app_settings.dart';
@@ -19,9 +20,10 @@ class HomeScreen extends StatelessWidget {
           _StatusCard(link: w.link),
           Card(
             child: ListTile(
-              leading: const Icon(Icons.family_restroom),
-              title: Text('Family code: ${context.read<AppSettings>().familyCode}'),
-              subtitle: const Text('Family members enter this in their app'),
+              leading: const Icon(Icons.qr_code_2),
+              title: const Text('Pair family'),
+              subtitle: const Text('Show a QR code for family to scan'),
+              onTap: () => _showPairing(context),
             ),
           ),
           const SizedBox(height: 12),
@@ -64,6 +66,41 @@ class HomeScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+void _showPairing(BuildContext context) {
+  final settings = context.read<AppSettings>();
+  showDialog<void>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: const Text('Family pairing'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            color: Colors.white,
+            padding: const EdgeInsets.all(8),
+            child: QrImageView(
+                data: AppSettings.pairUri(settings.familyCode), size: 220),
+          ),
+          const SizedBox(height: 12),
+          const Text(
+              'Anyone who scans this sees live health data and location. Show it only to family.'),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () {
+            settings.rotateToken(); // old family phones stop receiving data
+            Navigator.of(ctx).pop();
+          },
+          child: const Text('New code (unpair all)'),
+        ),
+        TextButton(
+            onPressed: () => Navigator.of(ctx).pop(), child: const Text('Close')),
+      ],
+    ),
+  );
 }
 
 class _StatusCard extends StatelessWidget {
