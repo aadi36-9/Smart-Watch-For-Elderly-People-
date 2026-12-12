@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
@@ -127,7 +128,10 @@ class WatchService extends ChangeNotifier {
 
   void _onVitals(List<int> bytes) {
     final v = Vitals.parse(bytes);
-    if (v == null) return;
+    if (v != null) _handleVitals(v);
+  }
+
+  void _handleVitals(Vitals v) {
     vitals = v;
     notifyListeners();
     _cloud.sendVitals(v);
@@ -135,18 +139,61 @@ class WatchService extends ChangeNotifier {
 
   Future<void> _onAlert(List<int> bytes) async {
     final a = WatchAlert.parse(bytes);
-    if (a == null) return;
+    if (a != null) await _handleAlert(a);
+  }
+
+  Future<void> _handleAlert(WatchAlert a) async {
     alerts.insert(0, a);
     notifyListeners();
     await _notifier.show(a.title, 'From the watch at ${a.at.toLocal()}');
     await _cloud.sendAlert(a, lastVitals: vitals);
   }
 
+  // ---- Demo mode: fake watch, so the whole pipeline can be tested with no hardware ----
+  Timer? _demoTimer;
+  int _demoTick = 0;
+  bool get demo => _demoTimer != null;
+
+  void startDemo() {
+    _demoTimer?.cancel();
+    _lostTimer?.cancel();
+    link = LinkState.connected;
+    _demoTimer = Timer.periodic(const Duration(seconds: 2), (_) {
+      final t = _demoTick++;
+      _handleVitals(Vitals(
+        heartRate: 72 + (8 * sin(t / 8)).round(),
+        spo2: 0,
+        tempC: 36.6 + 0.2 * sin(t / 20),
+        lat: 20.5937, // generic demo coordinates
+        lon: 78.9629,
+        worn: true,
+        gpsFix: true,
+        fallActive: false,
+        battery: null,
+        seq: t,
+        receivedAt: DateTime.now(),
+      ));
+    });
+    notifyListeners();
+  }
+
+  void stopDemo() {
+    _demoTimer?.cancel();
+    _demoTimer = null;
+    link = LinkState.idle;
+    vitals = null;
+    notifyListeners();
+  }
+
+  Future<void> simulateAlert(AlertType type, {int value = 0}) =>
+      _handleAlert(WatchAlert(type, value, DateTime.now()));
+
   /// 0x01 buzz test, 0x02 silence (docs/BLE_PROTOCOL.md)
   Future<void> buzzTest() async => _cmdChar?.write([0x01]);
 
   @override
   void dispose() {
+    _demoTimer?.cancel();
     _lostTimer?.cancel();
     _scanSub?.cancel();
     _connSub?.cancel();

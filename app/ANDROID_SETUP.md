@@ -5,9 +5,10 @@ Generate them on your machine:
 
 ```bash
 cd app
-flutter create --platforms=android --org com.team.elderwatch .
+flutter create --project-name elder_watch --platforms=android --org com.team.elderwatch .
 flutter pub get
 ```
+This makes the Android package name **`com.team.elderwatch.elder_watch`**. Use exactly that name when you add the app in Firebase.
 `flutter create` keeps the existing `lib/` and `pubspec.yaml`. If `pub get` fails on a version, loosen the version in `pubspec.yaml`.
 
 ## Edit `android/app/src/main/AndroidManifest.xml`

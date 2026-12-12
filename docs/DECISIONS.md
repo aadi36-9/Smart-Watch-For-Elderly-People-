@@ -131,3 +131,8 @@ Confidence tags: **[Certain]** hard fact, **[Likely]** strong inference, **[Gues
   - ESP32 light sleep between sensor reads. Needs more careful firmware work and testing.
   - A fuel gauge for real battery percentage. The packet reports "unknown" for now.
 - **Why not more:** Without the real board, any deeper tuning is guessing.
+
+## D17. Demo mode (fake watch) because hardware is not bought yet
+- **Chosen:** A button in the elder app starts a fake watch: it feeds synthetic heart rate and temperature through the same code path as real BLE data, and a button fires a fake fall alert.
+- **Why:** [Certain] Everything except BLE and the sensors can be tested now: OneSignal push, Firestore live data, QR pairing, the family screen, the stale-data warning. Hardware problems then cannot hide software problems later.
+- **Limit:** [Certain] It proves nothing about BLE, sensors or fall-detection thresholds. Those need the real board.

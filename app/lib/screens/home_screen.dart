@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../ble/watch_service.dart';
+import '../models/vitals.dart';
 import '../services/app_settings.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -53,6 +54,17 @@ class HomeScreen extends StatelessWidget {
             icon: const Icon(Icons.vibration),
             label: const Text('Buzz watch (test)'),
           ),
+          OutlinedButton.icon(
+            onPressed: w.demo ? w.stopDemo : w.startDemo,
+            icon: Icon(w.demo ? Icons.stop : Icons.science),
+            label: Text(w.demo ? 'Stop demo' : 'Demo mode (no watch needed)'),
+          ),
+          if (w.demo)
+            OutlinedButton.icon(
+              onPressed: () => w.simulateAlert(AlertType.fall),
+              icon: const Icon(Icons.personal_injury),
+              label: const Text('Simulate fall alert'),
+            ),
           const SizedBox(height: 16),
           Text('Alerts', style: Theme.of(context).textTheme.titleMedium),
           if (w.alerts.isEmpty) const Text('None yet'),
