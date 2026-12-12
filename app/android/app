@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "958495074379",
+    "project_id": "smart-watch-for-elderly-968ae",
+    "storage_bucket": "smart-watch-for-elderly-968ae.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:958495074379:android:3c3612366d5f7d05da85ce",
+        "android_client_info": {
+          "package_name": "com.team.elderwatch.elder_watch"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDmtXQ-4Zl_xRNhaOcvYk0L9W8_9iHaUTM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
