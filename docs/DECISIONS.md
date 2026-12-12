@@ -35,8 +35,14 @@ Confidence tags: **[Certain]** hard fact, **[Likely]** strong inference, **[Gues
 ## D5. Alerts travel watch → phone → cloud → family phones
 - **Chosen:** The watch sends BLE alerts to the elder's phone. The phone posts them to a cloud backend. The backend pushes to family phones.
 - **Why:** The watch has no internet path of its own. The phone supplies it. Family devices are not near the watch, so the cloud is the only way to reach them.
-- **Status:** The cloud step is NOT built yet. `CloudSink` in the app is a no-op placeholder. Firebase (Firestore + Cloud Messaging) is the plan: free tier, built-in push for Android.
-- **Rejected:** Direct watch→family BLE (range), SMS via Twilio (cost, India DLT rules).
+- **Updated choice (budget is minimal): Telegram bot, not Firebase.** The elder's phone posts alerts to a family Telegram chat through the Bot API. See `app/lib/services/telegram_cloud_sink.dart`.
+  - **Why:** [Certain] Free. No server. No credit card. Family just joins a Telegram group, so there is no second app to build. Messages arrive even when no app of ours is open. A Google Maps link is included when GPS has a fix.
+  - **Why not Firebase:** [Certain] Sending push from a backend needs Cloud Functions, which needs the paid Blaze plan (card required). Without a function, the family app must be running to hear alerts, and we would have to build a second app.
+  - **Why not ntfy.sh:** Also free, but topics are public-by-name. Health and location data should not sit on an open topic.
+  - **Risk:** [Certain] The bot token ships inside the app build. Fine for a prototype with one family chat. Not acceptable for a product. A product needs a real backend. The token is passed with `--dart-define`, never committed.
+  - **Risk:** If the elder's phone has no internet, alerts queue in memory and send later. They are lost if the app is killed first.
+  - **Status:** Built, untested. Needs a bot token and chat id (see README).
+- **Rejected:** Direct watch→family BLE (range), SMS via Twilio (cost, India DLT rules), Firebase (see above).
 
 ## D6. Fall detection runs on the watch, not the phone
 - **Chosen:** The ESP32 runs the fall algorithm on accelerometer data.
