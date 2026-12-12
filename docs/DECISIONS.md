@@ -35,14 +35,19 @@ Confidence tags: **[Certain]** hard fact, **[Likely]** strong inference, **[Gues
 ## D5. Alerts travel watch → phone → cloud → family phones
 - **Chosen:** The watch sends BLE alerts to the elder's phone. The phone posts them to a cloud backend. The backend pushes to family phones.
 - **Why:** The watch has no internet path of its own. The phone supplies it. Family devices are not near the watch, so the cloud is the only way to reach them.
-- **Updated choice (budget is minimal): Telegram bot, not Firebase.** The elder's phone posts alerts to a family Telegram chat through the Bot API. See `app/lib/services/telegram_cloud_sink.dart`.
-  - **Why:** [Certain] Free. No server. No credit card. Family just joins a Telegram group, so there is no second app to build. Messages arrive even when no app of ours is open. A Google Maps link is included when GPS has a fix.
-  - **Why not Firebase:** [Certain] Sending push from a backend needs Cloud Functions, which needs the paid Blaze plan (card required). Without a function, the family app must be running to hear alerts, and we would have to build a second app.
-  - **Why not ntfy.sh:** Also free, but topics are public-by-name. Health and location data should not sit on an open topic.
-  - **Risk:** [Certain] The bot token ships inside the app build. Fine for a prototype with one family chat. Not acceptable for a product. A product needs a real backend. The token is passed with `--dart-define`, never committed.
-  - **Risk:** If the elder's phone has no internet, alerts queue in memory and send later. They are lost if the app is killed first.
-  - **Status:** Built, untested. Needs a bot token and chat id (see README).
-- **Rejected:** Direct watch→family BLE (range), SMS via Twilio (cost, India DLT rules), Firebase (see above).
+- **Final choice: OneSignal push, with a Family mode in the same app.** The elder's phone calls the OneSignal REST API. OneSignal pushes to every family phone that joined with the same family code. See `app/lib/services/onesignal_cloud_sink.dart`.
+  - **Why:** Family gets real push notifications in a proper app, even when it is closed. [Certain] Free for up to 1,000 monthly users on mobile push (OneSignal free plan, 2026). No server and no card for us.
+  - **Why not Telegram (tried first, dropped):** Free and simple, but the team wanted a proper app feel for family, not a chat group.
+  - **Why not Firebase push:** [Certain] FCM is free, but sending needs trusted server code. Cloud Functions need the paid Blaze plan (card). The shortcut of embedding a service-account key in the app exposes the whole Firebase project.
+  - **Why not ntfy.sh:** Topics are public-by-name. Health and GPS data should not sit on an open channel.
+  - **Why not WhatsApp / SMS:** [Likely] Paid. WhatsApp needs business verification. SMS in India needs DLT registration.
+  - **Pairing:** The elder app makes a 6-character family code. Each family phone enters it and logs in to OneSignal as `family-<code>`. The elder app sends to that id. Anyone who knows the code receives alerts, so treat it like a password.
+  - **Risk:** [Certain] The OneSignal REST API key is inside the elder app build. Anyone who extracts it can send pushes to your app. OK for a prototype, not for a product. It is passed with `--dart-define`, never committed.
+  - **Unconfirmed:** [Guessing] That the free plan allows REST API sending. Test this first.
+  - **Limit:** Family sees alerts only. There is no live vitals view for family, because that needs a database. Alert history on the family phone only fills while the app is open or when a notification is tapped.
+  - **Setup cost:** OneSignal needs an FCM credential. That is a free Firebase project (Spark plan, no card) whose service-account key you upload to OneSignal.
+  - **Status:** Built, untested.
+- **Rejected:** Direct watch→family BLE (range), Telegram (no app feel), Firebase (see above).
 
 ## D6. Fall detection runs on the watch, not the phone
 - **Chosen:** The ESP32 runs the fall algorithm on accelerometer data.

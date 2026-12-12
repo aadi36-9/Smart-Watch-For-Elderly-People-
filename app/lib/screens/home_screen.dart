@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../ble/watch_service.dart';
+import '../services/app_settings.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -16,6 +17,13 @@ class HomeScreen extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         children: [
           _StatusCard(link: w.link),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.family_restroom),
+              title: Text('Family code: ${context.read<AppSettings>().familyCode}'),
+              subtitle: const Text('Family members enter this in their app'),
+            ),
+          ),
           const SizedBox(height: 12),
           GridView.count(
             crossAxisCount: 2,
