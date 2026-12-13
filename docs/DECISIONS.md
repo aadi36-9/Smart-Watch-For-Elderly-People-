@@ -157,3 +157,11 @@ Confidence tags: **[Certain]** hard fact, **[Likely]** strong inference, **[Gues
 - **Why:** [Certain] A fixed ratio gives every tile the same height, so the Location tile overflowed by 9.3 px on a real phone. GPS coordinates wrap to two lines, and a large system font makes it worse. Content-sized rows grow to fit.
 - **Rejected:** Lowering the ratio to a smaller number. [Likely] It hides this overflow but breaks again with larger fonts or longer text.
 - **Cost:** `IntrinsicHeight` does extra layout work. Negligible for four tiles.
+
+## D20. Foreground service keeps the app alive in the background (extends D9)
+- **Chosen:** `flutter_foreground_task` starts an Android foreground service (type `connectedDevice`) with a low-priority notification "ElderWatch is monitoring". It only keeps the process alive. The existing BLE code keeps running in the main isolate.
+- **Why:** [Certain] Android kills background apps. Without this, BLE drops when the screen is off and fall alerts stop. Demo mode hides the problem because the app stays open.
+- **Rejected:** A separate background isolate running its own BLE stack. [Likely] More code, two BLE owners, more bugs. Not needed to keep the process alive.
+- **Cost:** A permanent notification while monitoring. Required by Android. Some battery use.
+- **Limit:** [Guessing] Some phone brands (Oppo, Xiaomi, Vivo) still kill apps. Users must set battery to "Unrestricted" for ElderWatch. Untested on hardware.
+- **Status:** Written without compiling. Plugin version `^8.17.0` is unverified. Lives on branch `foreground-service` until it builds on the laptop.

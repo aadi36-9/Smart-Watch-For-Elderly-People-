@@ -234,6 +234,7 @@ void setup() {
   Serial.begin(115200);
   pinMode(PIN_BUZZER, OUTPUT); digitalWrite(PIN_BUZZER, LOW);
   pinMode(PIN_CONTACT, INPUT);
+  wasWorn = (digitalRead(PIN_CONTACT) == HIGH);  // else booting off-wrist fires a false 'removed' alert
   Wire.begin(PIN_SDA, PIN_SCL);
   Serial2.begin(9600, SERIAL_8N1, PIN_GPS_RX, PIN_GPS_TX);
 

@@ -7,6 +7,7 @@ import 'package:permission_handler/permission_handler.dart';
 
 import '../models/vitals.dart';
 import '../services/cloud_sink.dart';
+import '../services/keepalive_service.dart';
 import '../services/notification_service.dart';
 import 'ble_uuids.dart';
 
@@ -44,6 +45,7 @@ class WatchService extends ChangeNotifier {
   }
 
   Future<void> start() async {
+    KeepAliveService.start();
     if (!await _requestPermissions()) {
       debugPrint('Bluetooth permissions denied');
       return;
@@ -197,6 +199,7 @@ class WatchService extends ChangeNotifier {
     _lostTimer?.cancel();
     _scanSub?.cancel();
     _connSub?.cancel();
+    KeepAliveService.stop();
     super.dispose();
   }
 }
