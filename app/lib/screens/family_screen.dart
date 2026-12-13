@@ -60,23 +60,25 @@ class _FamilyScreenState extends State<FamilyScreen> {
               subtitle: f.error == null ? null : Text(f.error!),
             ),
           ),
-          if (v != null)
-            GridView.count(
-              crossAxisCount: 2,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
-              childAspectRatio: 1.6,
-              children: [
-                _Tile('Heart rate', v.heartRate == 0 ? '--' : '${v.heartRate} bpm'),
-                _Tile('Temperature',
-                    v.tempC == null ? '--' : '${v.tempC!.toStringAsFixed(1)} °C'),
-                _Tile('Watch worn', v.worn ? 'Yes' : 'No'),
-                _Tile('Location',
-                    v.gpsFix ? '${v.lat!.toStringAsFixed(4)}, ${v.lon!.toStringAsFixed(4)}' : 'No GPS fix'),
-              ],
+          if (v != null) ...[
+            // Content-sized rows instead of a fixed aspect ratio: no overflow
+            // with long GPS text or a large system font.
+            _TileRow(
+              left: _Tile('Heart rate',
+                  v.heartRate == 0 ? '--' : '${v.heartRate} bpm'),
+              right: _Tile('Temperature',
+                  v.tempC == null ? '--' : '${v.tempC!.toStringAsFixed(1)} °C'),
             ),
+            const SizedBox(height: 12),
+            _TileRow(
+              left: _Tile('Watch worn', v.worn ? 'Yes' : 'No'),
+              right: _Tile(
+                  'Location',
+                  v.gpsFix
+                      ? '${v.lat!.toStringAsFixed(4)}, ${v.lon!.toStringAsFixed(4)}'
+                      : 'No GPS fix'),
+            ),
+          ],
           const SizedBox(height: 16),
           Text('Heart rate, last 30 min',
               style: Theme.of(context).textTheme.titleMedium),
@@ -105,6 +107,23 @@ class _FamilyScreenState extends State<FamilyScreen> {
 
   String _ago(Duration d) =>
       d.inMinutes >= 1 ? '${d.inMinutes} min' : '${d.inSeconds} s';
+}
+
+class _TileRow extends StatelessWidget {
+  const _TileRow({required this.left, required this.right});
+  final Widget left, right;
+
+  @override
+  Widget build(BuildContext context) => IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(child: left),
+            const SizedBox(width: 12),
+            Expanded(child: right),
+          ],
+        ),
+      );
 }
 
 class _Tile extends StatelessWidget {

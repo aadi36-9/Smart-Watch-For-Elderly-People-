@@ -136,3 +136,24 @@ Confidence tags: **[Certain]** hard fact, **[Likely]** strong inference, **[Gues
 - **Chosen:** A button in the elder app starts a fake watch: it feeds synthetic heart rate and temperature through the same code path as real BLE data, and a button fires a fake fall alert.
 - **Why:** [Certain] Everything except BLE and the sensors can be tested now: OneSignal push, Firestore live data, QR pairing, the family screen, the stale-data warning. Hardware problems then cannot hide software problems later.
 - **Limit:** [Certain] It proves nothing about BLE, sensors or fall-detection thresholds. Those need the real board.
+
+## D18. REST API key is compiled into the elder app (known limitation)
+- **Chosen:** The elder app calls the OneSignal REST API directly. The REST key is passed at build time with `--dart-define=ONESIGNAL_REST_KEY=...`.
+- **Why:** [Certain] Zero cost and no server to host or maintain. Firebase server code needs the paid Blaze plan. A college prototype only needs alerts to work.
+- **Rejected:**
+  - Own backend server: needs hosting and upkeep. Breaks the zero-cost rule.
+  - Firebase Cloud Functions: needs the paid Blaze plan (card).
+  - Telegram bot: no proper app feel (see D5).
+- **Security trade-off:** [Certain] `--dart-define` values are compiled into the APK. Anyone who unpacks the APK can read the key. They could then send push notifications to this app's users. They cannot read Firestore data. Firestore is protected by separate rules (D15).
+- **Mitigations for the prototype:**
+  - Share the APK only with team members.
+  - Never commit the key. Never paste it in chat or WhatsApp.
+  - The key can be deleted or rotated in the OneSignal dashboard at any time.
+  - No IP allowlist on the key, because phone IP addresses change with every network.
+- **If this goes beyond a prototype:** [Likely] Move sending to a small server that holds the key. The elder app would call that server with the pairing token. The server would check the token and send the push. The key would never leave the server.
+
+## D19. Home and family tiles are sized by content, not by a fixed aspect ratio
+- **Chosen:** Two `IntrinsicHeight` rows of two tiles each, instead of a `GridView` with `childAspectRatio: 1.6`.
+- **Why:** [Certain] A fixed ratio gives every tile the same height, so the Location tile overflowed by 9.3 px on a real phone. GPS coordinates wrap to two lines, and a large system font makes it worse. Content-sized rows grow to fit.
+- **Rejected:** Lowering the ratio to a smaller number. [Likely] It hides this overflow but breaks again with larger fonts or longer text.
+- **Cost:** `IntrinsicHeight` does extra layout work. Negligible for four tiles.
