@@ -164,4 +164,5 @@ Confidence tags: **[Certain]** hard fact, **[Likely]** strong inference, **[Gues
 - **Rejected:** A separate background isolate running its own BLE stack. [Likely] More code, two BLE owners, more bugs. Not needed to keep the process alive.
 - **Cost:** A permanent notification while monitoring. Required by Android. Some battery use.
 - **Limit:** [Guessing] Some phone brands (Oppo, Xiaomi, Vivo) still kill apps. Users must set battery to "Unrestricted" for ElderWatch. Untested on hardware.
-- **Status:** Written without compiling. Plugin version `^8.17.0` is unverified. Lives on branch `foreground-service` until it builds on the laptop.
+- **Status:** Built and merged into `initial-scaffold`. Verified on 2026-12-14: the service starts and the "ElderWatch is monitoring" notification shows. NOT yet verified: that alerts still reach family with the screen locked for minutes (needs a second phone), and real BLE survival (needs the watch).
+- **Manifest needs:** `FOREGROUND_SERVICE` and `FOREGROUND_SERVICE_CONNECTED_DEVICE` permissions, plus the `ForegroundService` `<service>` entry with `foregroundServiceType="connectedDevice"`.
