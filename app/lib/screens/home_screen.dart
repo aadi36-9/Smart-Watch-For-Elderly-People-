@@ -18,6 +18,19 @@ class HomeScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          if (!w.bluetoothOn && !w.demo)
+            Card(
+              color: Theme.of(context).colorScheme.errorContainer,
+              child: ListTile(
+                leading: const Icon(Icons.bluetooth_disabled),
+                title: const Text('Bluetooth is off'),
+                subtitle: const Text('The watch cannot connect until it is on.'),
+                trailing: FilledButton(
+                  onPressed: w.requestBluetoothOn,
+                  child: const Text('Turn on'),
+                ),
+              ),
+            ),
           _StatusCard(link: w.link),
           Card(
             child: ListTile(

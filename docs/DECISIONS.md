@@ -166,3 +166,10 @@ Confidence tags: **[Certain]** hard fact, **[Likely]** strong inference, **[Gues
 - **Limit:** [Guessing] Some phone brands (Oppo, Xiaomi, Vivo) still kill apps. Users must set battery to "Unrestricted" for ElderWatch. Untested on hardware.
 - **Status:** Built and merged into `initial-scaffold`. Verified on 2026-12-14: the service starts and the "ElderWatch is monitoring" notification shows. NOT yet verified: that alerts still reach family with the screen locked for minutes (needs a second phone), and real BLE survival (needs the watch).
 - **Manifest needs:** `FOREGROUND_SERVICE` and `FOREGROUND_SERVICE_CONNECTED_DEVICE` permissions, plus the `ForegroundService` `<service>` entry with `foregroundServiceType="connectedDevice"`.
+
+## D21. Ask the user to turn Bluetooth on (system dialog plus banner)
+- **Chosen:** The elder app watches the phone's Bluetooth state. If it is off, the app asks Android to show its own "Turn on Bluetooth?" dialog. If the user declines, a red banner with a "Turn on" button stays on the home screen. When Bluetooth comes on, scanning starts by itself.
+- **Why:** [Certain] With Bluetooth off, the scan fails and the app looked fine while nothing worked. An elder cannot be expected to debug that.
+- **Rejected:** Turning Bluetooth on silently. [Certain] Android 13+ does not allow apps to do that. The system dialog is the allowed way.
+- **Not covered:** Demo mode ignores Bluetooth, so this cannot be tested without a phone-side toggle during a real session. [Guessing] Needs a check with the real watch.
+- **Status:** Written without compiling. On branch `bluetooth-prompt` until tested.

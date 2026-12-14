@@ -29,7 +29,9 @@ class WatchService extends ChangeNotifier {
 
   BluetoothDevice? _device;
   BluetoothCharacteristic? _cmdChar;
-  StreamSubscription? _scanSub, _connSub;
+  StreamSubscription? _scanSub, _connSub, _adapterSub;
+  bool bluetoothOn = true;
+  bool _askedTurnOn = false;
   Timer? _lostTimer;
   bool _lostReported = false;
 
@@ -50,7 +52,29 @@ class WatchService extends ChangeNotifier {
       debugPrint('Bluetooth permissions denied');
       return;
     }
-    await _scanAndConnect();
+    // Watch the phone's Bluetooth switch. If it is off, ask the user to turn it
+    // on (system dialog). When it comes back on, start scanning for the watch.
+    _adapterSub = FlutterBluePlus.adapterState.listen((state) {
+      final on = state == BluetoothAdapterState.on;
+      bluetoothOn = on;
+      notifyListeners();
+      if (on) {
+        _askedTurnOn = false;
+        if (_device == null && !demo) _scanAndConnect();
+      } else if (!_askedTurnOn && !demo) {
+        _askedTurnOn = true;
+        requestBluetoothOn();
+      }
+    });
+  }
+
+  /// Shows Android's "Turn on Bluetooth?" dialog. Safe to call again from the banner.
+  Future<void> requestBluetoothOn() async {
+    try {
+      await FlutterBluePlus.turnOn();
+    } catch (e) {
+      debugPrint('Bluetooth turn-on declined or failed: $e');
+    }
   }
 
   Future<void> _scanAndConnect() async {
@@ -63,10 +87,14 @@ class WatchService extends ChangeNotifier {
       await FlutterBluePlus.stopScan();
       await _connect(_device!);
     });
-    await FlutterBluePlus.startScan(
-      withServices: [Guid(kServiceUuid)],
-      timeout: const Duration(seconds: 30),
-    );
+    try {
+      await FlutterBluePlus.startScan(
+        withServices: [Guid(kServiceUuid)],
+        timeout: const Duration(seconds: 30),
+      );
+    } catch (e) {
+      debugPrint('Scan failed (Bluetooth off?): $e');
+    }
   }
 
   Future<void> _connect(BluetoothDevice d) async {
@@ -199,6 +227,7 @@ class WatchService extends ChangeNotifier {
     _lostTimer?.cancel();
     _scanSub?.cancel();
     _connSub?.cancel();
+    _adapterSub?.cancel();
     KeepAliveService.stop();
     super.dispose();
   }
