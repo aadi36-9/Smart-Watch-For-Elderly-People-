@@ -203,3 +203,11 @@ Confidence tags: **[Certain]** hard fact, **[Likely]** strong inference, **[Gues
 - **Emergency info to the watch:** [Likely] Sent from the phone over a new BLE write, saved in the ESP32's flash, drawn on the OLED. Needs the display first.
 - **Step counting:** [Likely] Software peak detection on accelerometer data. Approximate, not medical grade.
 - **SpO2 on the wrist:** [Likely] MAX30102 can compute it, but wrist readings are less accurate than a fingertip. Say so in the viva.
+
+## D25. In-app location preview with OpenStreetMap (free)
+- **Chosen:** A 200 px map card under the vitals on the elder and family screens, using `flutter_map` with OpenStreetMap tiles. Tapping it opens Google Maps (D23). Shown only when the watch has a GPS fix.
+- **Why:** [Certain] No API key, no billing, no card. Family sees the place without leaving the app.
+- **Rejected:** Google Maps SDK. [Certain] Needs an API key tied to a billing account.
+- **Limits:** [Likely] OpenStreetMap's public tile server is for light use. A product needs its own tile provider. [Certain] The map needs internet on the phone. The credit line "© OpenStreetMap contributors" must stay visible (licence).
+- **Package versions:** `flutter_map ^7.0.2` and `latlong2 ^0.9.1` are unverified. If `pub get` rejects them or the API differs, adjust.
+- **Status:** Written without compiling. On branch `osm-map` (built on `emergency-info`).

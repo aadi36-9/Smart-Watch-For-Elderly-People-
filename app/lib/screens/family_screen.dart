@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../services/app_settings.dart';
 import '../services/links.dart';
+import '../widgets/location_map.dart';
 import '../services/family_service.dart';
 
 class FamilyScreen extends StatefulWidget {
@@ -81,6 +82,10 @@ class _FamilyScreenState extends State<FamilyScreen> {
                       hint: 'Tap to open in Maps')
                   : _Tile('Location', 'No GPS fix'),
             ),
+            if (v.gpsFix) ...[
+              const SizedBox(height: 12),
+              LocationMap(lat: v.lat!, lon: v.lon!),
+            ],
           ],
           const SizedBox(height: 16),
           Text('Heart rate, last 30 min',

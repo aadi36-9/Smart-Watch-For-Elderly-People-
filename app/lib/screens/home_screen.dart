@@ -6,6 +6,7 @@ import '../ble/watch_service.dart';
 import '../models/vitals.dart';
 import '../services/app_settings.dart';
 import '../services/links.dart';
+import '../widgets/location_map.dart';
 import 'emergency_screen.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -73,6 +74,10 @@ class HomeScreen extends StatelessWidget {
                     hint: 'Tap to open in Maps')
                 : _Tile('Location', 'No GPS fix'),
           ),
+          if (v?.gpsFix == true) ...[
+            const SizedBox(height: 12),
+            LocationMap(lat: v!.lat!, lon: v.lon!),
+          ],
           const SizedBox(height: 12),
           OutlinedButton.icon(
             onPressed: w.link == LinkState.connected ? w.buzzTest : null,
