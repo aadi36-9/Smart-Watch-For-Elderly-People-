@@ -173,3 +173,33 @@ Confidence tags: **[Certain]** hard fact, **[Likely]** strong inference, **[Gues
 - **Rejected:** Turning Bluetooth on silently. [Certain] Android 13+ does not allow apps to do that. The system dialog is the allowed way.
 - **Not covered:** Demo mode ignores Bluetooth, so this cannot be tested without a phone-side toggle during a real session. [Guessing] Needs a check with the real watch.
 - **Status:** Written without compiling. On branch `bluetooth-prompt` until tested.
+
+## D22. Emergency information panel (medical ID and contacts)
+- **Chosen:** A screen in the elder app: name, blood group, conditions, allergies, medications, notes, and up to 3 contacts with a call button. Stored in the phone's local storage (`SharedPreferences`) only.
+- **Why local only:** [Certain] It is health data. Keeping it off the cloud means no new privacy risk and no change to `firestore.rules`. A product would need consent and DPDP Act review before syncing it.
+- **Rejected for now:**
+  - Syncing to the family app through Firestore. [Likely] Easy to add later, but it puts medical data on a third party. Waiting for the team's decision.
+  - Showing it on the watch screen. Needs a display that is not in the parts list. See "Planned" below.
+- **Call button:** opens the dialer with the number filled in. The user still presses call. No phone permission needed.
+- **Status:** Written without compiling. On branch `emergency-info`.
+
+## D23. Location opens in Google Maps instead of showing raw numbers
+- **Chosen:** The Location tile is tappable on both the elder and family screens. It opens `https://www.google.com/maps/search/?api=1&query=<lat>,<lon>` through `url_launcher`.
+- **Why:** [Certain] Raw coordinates mean nothing to family. The link needs no API key and no billing, so it keeps cost at zero.
+- **Rejected:** An embedded Google Maps preview. [Certain] The Maps SDK needs an API key with a billing account (a card). That breaks the zero-cost rule.
+- **Possible later:** An in-app preview with `flutter_map` and OpenStreetMap tiles. Free, no key. [Guessing] Fine for a prototype; heavy use would break OSM's tile policy.
+- **Status:** Written without compiling. On branch `emergency-info`.
+
+## D24. Planned requirements (not built yet, waiting on team confirmation)
+- **New readings:** SpO2, step count (from the accelerometer), BPM (exists), possibly more. The team will confirm the full list.
+- **Emergency info and contact on the watch screen.**
+- **All hardware is I2C** (team statement). Checked against the parts list:
+  - [Certain] NEO-6M GPS modules talk over serial (UART), not I2C.
+  - [Likely] The "Dr Trust" temperature device is a finished consumer thermometer. It has no I2C interface. A real I2C chip is needed (for example MAX30205 or MLX90614).
+  - [Certain] A contact (worn) sensor is usually one digital pin, not I2C.
+  - [Certain] The watch has no screen in the parts list. An I2C OLED (for example SSD1306) would be needed for the emergency display.
+  - [Likely] The addresses of MAX30102 (0x57), MPU6050 (0x68), MAX30205 (0x48 range), SSD1306 (0x3C) do not clash.
+- **Protocol impact:** [Certain] Steps (and any new field) change the vitals packet. That needs version 2 of the packet, an update to `docs/BLE_PROTOCOL.md`, firmware and app together. The packet has a free SpO2 field already.
+- **Emergency info to the watch:** [Likely] Sent from the phone over a new BLE write, saved in the ESP32's flash, drawn on the OLED. Needs the display first.
+- **Step counting:** [Likely] Software peak detection on accelerometer data. Approximate, not medical grade.
+- **SpO2 on the wrist:** [Likely] MAX30102 can compute it, but wrist readings are less accurate than a fingertip. Say so in the viva.

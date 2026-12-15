@@ -3,6 +3,8 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../models/emergency_info.dart';
+
 enum AppRole { none, elder, family }
 
 /// Remembers who uses this phone and the pairing token.
@@ -13,13 +15,17 @@ class AppSettings extends ChangeNotifier {
           (r) => r.name == _prefs.getString('role'),
           orElse: () => AppRole.none,
         ),
-        familyCode = _prefs.getString('familyCode') ?? '';
+        familyCode = _prefs.getString('familyCode') ?? '',
+        emergency = EmergencyInfo.decode(_prefs.getString('emergency'));
 
   final SharedPreferences _prefs;
   AppRole role;
 
   /// The pairing token (kept under the old field name).
   String familyCode;
+
+  /// Medical ID and contacts. Stored on this phone only (D22).
+  EmergencyInfo emergency;
 
   static Future<AppSettings> load() async =>
       AppSettings._(await SharedPreferences.getInstance());
@@ -52,6 +58,12 @@ class AppSettings extends ChangeNotifier {
   Future<void> rotateToken() async {
     familyCode = _newToken();
     await _save();
+  }
+
+  Future<void> saveEmergency(EmergencyInfo info) async {
+    emergency = info;
+    await _prefs.setString('emergency', info.encode());
+    notifyListeners();
   }
 
   Future<void> reset() async {

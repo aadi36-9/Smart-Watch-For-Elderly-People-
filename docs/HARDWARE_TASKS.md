@@ -56,3 +56,15 @@ RULES:
 
 Start by listing what you still need from me before you touch any code.
 ```
+
+## Update 2026-12-15: new requirements for the firmware side
+Add these to the prompt above before sending it (details and reasons: DECISIONS D22-D24).
+- Read SpO2, BPM, step count (accelerometer) and any other variables the team confirms.
+- Show emergency information and a contact on the watch screen.
+- All parts are meant to be I2C. Check this part by part:
+  - NEO-6M GPS is usually UART, not I2C. Use serial pins, or buy a GPS module with I2C (u-blox M8 family).
+  - The Dr Trust thermometer is a finished consumer device. Use an I2C chip (MAX30205 or MLX90614) instead.
+  - The contact sensor is normally one digital pin.
+  - There is no display in the parts list. Add an I2C OLED (for example SSD1306, address 0x3C).
+- Any new field in the vitals packet needs packet version 2. Update docs/BLE_PROTOCOL.md and tell the app owner before changing firmware.
+- Run an I2C scan first. Write down every address and confirm no clashes.

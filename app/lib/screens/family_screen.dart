@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../services/app_settings.dart';
+import '../services/links.dart';
 import '../services/family_service.dart';
 
 class FamilyScreen extends StatefulWidget {
@@ -72,11 +73,13 @@ class _FamilyScreenState extends State<FamilyScreen> {
             const SizedBox(height: 12),
             _TileRow(
               left: _Tile('Watch worn', v.worn ? 'Yes' : 'No'),
-              right: _Tile(
-                  'Location',
-                  v.gpsFix
-                      ? '${v.lat!.toStringAsFixed(4)}, ${v.lon!.toStringAsFixed(4)}'
-                      : 'No GPS fix'),
+              right: v.gpsFix
+                  ? _Tile(
+                      'Location',
+                      '${v.lat!.toStringAsFixed(4)}, ${v.lon!.toStringAsFixed(4)}',
+                      onTap: () => openInMaps(v.lat!, v.lon!),
+                      hint: 'Tap to open in Maps')
+                  : _Tile('Location', 'No GPS fix'),
             ),
           ],
           const SizedBox(height: 16),
@@ -127,24 +130,39 @@ class _TileRow extends StatelessWidget {
 }
 
 class _Tile extends StatelessWidget {
-  const _Tile(this.label, this.value);
+  const _Tile(this.label, this.value, {this.onTap, this.hint});
   final String label, value;
+  final VoidCallback? onTap;
+  final String? hint;
 
   @override
-  Widget build(BuildContext context) => Card(
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text(label, style: Theme.of(context).textTheme.labelMedium),
+              Text(label, style: theme.textTheme.labelMedium),
               const SizedBox(height: 4),
-              Text(value, style: Theme.of(context).textTheme.titleLarge),
+              Text(value, style: theme.textTheme.titleLarge),
+              if (onTap != null && hint != null) ...[
+                const SizedBox(height: 4),
+                Text(hint!,
+                    style: theme.textTheme.labelSmall
+                        ?.copyWith(color: theme.colorScheme.primary)),
+              ],
             ],
           ),
         ),
-      );
+      ),
+    );
+  }
 }
 
 class _Spark extends CustomPainter {

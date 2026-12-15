@@ -5,6 +5,8 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../ble/watch_service.dart';
 import '../models/vitals.dart';
 import '../services/app_settings.dart';
+import '../services/links.dart';
+import 'emergency_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -40,6 +42,17 @@ class HomeScreen extends StatelessWidget {
               onTap: () => _showPairing(context),
             ),
           ),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.medical_information),
+              title: const Text('Emergency information'),
+              subtitle: Text(context.watch<AppSettings>().emergency.isEmpty
+                  ? 'Not set. Tap to add medical ID and contacts.'
+                  : 'Medical ID and ${context.watch<AppSettings>().emergency.contacts.length} contact(s)'),
+              onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => const EmergencyScreen())),
+            ),
+          ),
           const SizedBox(height: 12),
           // Rows sized by content, not a fixed aspect ratio, so long text
           // (GPS coordinates, large system font) never overflows.
@@ -52,11 +65,13 @@ class HomeScreen extends StatelessWidget {
           const SizedBox(height: 12),
           _TileRow(
             left: _Tile('Worn', v == null ? '--' : (v.worn ? 'Yes' : 'No')),
-            right: _Tile(
-                'Location',
-                v?.gpsFix == true
-                    ? '${v!.lat!.toStringAsFixed(4)}, ${v.lon!.toStringAsFixed(4)}'
-                    : 'No GPS fix'),
+            right: v?.gpsFix == true
+                ? _Tile(
+                    'Location',
+                    '${v!.lat!.toStringAsFixed(4)}, ${v.lon!.toStringAsFixed(4)}',
+                    onTap: () => openInMaps(v.lat!, v.lon!),
+                    hint: 'Tap to open in Maps')
+                : _Tile('Location', 'No GPS fix'),
           ),
           const SizedBox(height: 12),
           OutlinedButton.icon(
@@ -167,22 +182,35 @@ class _TileRow extends StatelessWidget {
 }
 
 class _Tile extends StatelessWidget {
-  const _Tile(this.label, this.value);
+  const _Tile(this.label, this.value, {this.onTap, this.hint});
   final String label, value;
+  final VoidCallback? onTap;
+  final String? hint;
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(label, style: Theme.of(context).textTheme.labelMedium),
-            const SizedBox(height: 4),
-            Text(value, style: Theme.of(context).textTheme.titleLarge),
-          ],
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(label, style: theme.textTheme.labelMedium),
+              const SizedBox(height: 4),
+              Text(value, style: theme.textTheme.titleLarge),
+              if (onTap != null && hint != null) ...[
+                const SizedBox(height: 4),
+                Text(hint!,
+                    style: theme.textTheme.labelSmall
+                        ?.copyWith(color: theme.colorScheme.primary)),
+              ],
+            ],
+          ),
         ),
       ),
     );
