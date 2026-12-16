@@ -279,3 +279,13 @@ Confidence tags: **[Certain]** hard fact, **[Likely]** strong inference, **[Gues
 - **Rejected:** Bundling the font files in the app. [Likely] Better for a product (works offline, no runtime download) but I cannot download them in my sandbox. Easy later: put the .ttf files in `assets/fonts` and list them in `pubspec.yaml`.
 - **Package version:** `google_fonts ^6.2.1` unverified. If `pub get` rejects it, adjust.
 - **Status:** Written without compiling. On branch `carewatch-theme` (built on `medical-battery-name`).
+
+## D34. UI rebuilt on the CareWatch design; theme switch added
+- **Why:** AP asked to replace the UI with the Stitch design completely, and reported there was no way to change theme (the phone was set to dark).
+- **What the design file gave:** [Certain] Tokens only (colours, type, spacing, radii, tap targets). It had no screen layouts. The screen layouts here are my reading of the brief given to Stitch (elder home, family home, role picker, fall banner, colour-coded alerts, 4 vital tiles, location and map, profile links). [Certain] So they follow the tokens but are not copies of Stitch screens. If Stitch screens exist, screenshots would let me match them.
+- **Theme switch:** A brightness button in the top bar opens Phone / Light / Dark. Saved on the phone. Default follows the phone's setting.
+- **New shared widgets:** `VitalTile` (icon, label, big value), `InfoChip` (connection, worn, batteries), `StatusBanner` (fall, Bluetooth off), `AlertTile` (colour by severity), `ThemeButton`. They replace the two duplicated tile classes.
+- **Alert colours:** red = fall, high or low heart rate; amber = fever, watch removed, out of range. Colour comes from the theme, not hard-coded, so dark mode keeps contrast.
+- **Fall banner:** shown at the top on both screens for a fall flag or a recent fall alert (2 min elder, 10 min family).
+- **Behaviour unchanged:** No data, pairing, rules or Firestore changes. Same screens reached the same way.
+- **Status:** Written without compiling. On branch `carewatch-theme`.

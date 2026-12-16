@@ -9,134 +9,222 @@ import '../services/app_settings.dart';
 import '../services/links.dart';
 import '../services/phone_battery.dart';
 import '../theme/carewatch_theme.dart';
+import '../widgets/alert_tile.dart';
 import '../widgets/location_map.dart';
+import '../widgets/theme_picker.dart';
+import '../widgets/vital_tile.dart';
 import 'emergency_screen.dart';
 import 'profile_screen.dart';
 
+/// Elder mode home. Layout: docs/DECISIONS.md D34.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     final w = context.watch<WatchService>();
+    final settings = context.watch<AppSettings>();
     final v = w.vitals;
+    final t = Theme.of(context).textTheme;
+    final recentFall = v?.fallActive == true ||
+        (w.alerts.isNotEmpty &&
+            w.alerts.first.type == AlertType.fall &&
+            DateTime.now().difference(w.alerts.first.at).inMinutes < 2);
+    final name = settings.profile.name.trim();
+
     return Scaffold(
-      appBar: AppBar(title: const Text('ElderWatch')),
+      appBar: AppBar(
+        title: const Text('CareWatch'),
+        actions: const [ThemeButton()],
+      ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(CareWatchTokens.spaceLg),
         children: [
+          if (recentFall)
+            const StatusBanner(
+              icon: Icons.personal_injury,
+              title: 'Possible fall detected',
+              subtitle: 'Family has been alerted.',
+            ),
           if (!w.bluetoothOn && !w.demo)
-            Card(
-              color: Theme.of(context).colorScheme.errorContainer,
-              child: ListTile(
-                leading: const Icon(Icons.bluetooth_disabled),
-                title: const Text('Bluetooth is off'),
-                subtitle: const Text('The watch cannot connect until it is on.'),
-                trailing: FilledButton(
-                  onPressed: w.requestBluetoothOn,
-                  child: const Text('Turn on'),
-                ),
+            StatusBanner(
+              icon: Icons.bluetooth_disabled,
+              tone: Tone.warn,
+              title: 'Bluetooth is off',
+              subtitle: 'The watch cannot connect until it is on.',
+              action: FilledButton(
+                  onPressed: w.requestBluetoothOn, child: const Text('Turn on')),
+            ),
+
+          // ---- Header: who, connection, batteries
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(CareWatchTokens.spaceLg),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  InkWell(
+                    borderRadius: BorderRadius.circular(CareWatchTokens.radiusMd),
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                        builder: (_) => const ElderProfileScreen())),
+                    child: Row(children: [
+                      CircleAvatar(
+                        radius: 28,
+                        child: Text(settings.profile.initials, style: t.headlineSmall),
+                      ),
+                      const SizedBox(width: CareWatchTokens.spaceMd),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(name.isEmpty ? 'Set up your profile' : 'Hello, $name',
+                              style: t.headlineSmall),
+                          Text('Profile and connected family', style: t.bodyMedium),
+                        ]),
+                      ),
+                      const Icon(Icons.chevron_right),
+                    ]),
+                  ),
+                  const SizedBox(height: CareWatchTokens.spaceMd),
+                  Wrap(spacing: 8, runSpacing: 8, children: [
+                    _LinkChip(link: w.link),
+                    InfoChip(
+                      icon: Icons.watch,
+                      label: v == null ? 'Watch --' : (v.worn ? 'Worn' : 'Not worn'),
+                      tone: v != null && !v.worn ? Tone.warn : Tone.neutral,
+                    ),
+                    InfoChip(
+                        icon: Icons.battery_std,
+                        label: v?.battery == null ? 'Watch --' : 'Watch ${v!.battery}%'),
+                    FutureBuilder<int?>(
+                      future: PhoneBattery.read(),
+                      builder: (_, snap) => InfoChip(
+                          icon: Icons.smartphone,
+                          label: snap.data == null ? 'Phone --' : 'Phone ${snap.data}%'),
+                    ),
+                  ]),
+                ],
               ),
             ),
-          _StatusCard(link: w.link),
+          ),
+
+          // ---- Emergency information (the important action)
           Card(
+            color: Theme.of(context).colorScheme.primaryContainer,
             child: ListTile(
-              leading: const Icon(Icons.account_circle),
-              title: Text(context.watch<AppSettings>().profile.isEmpty
-                  ? 'My profile'
-                  : context.watch<AppSettings>().profile.name),
-              subtitle: const Text('Profile and connected family'),
+              minTileHeight: 72,
+              leading: Icon(Icons.medical_information,
+                  color: Theme.of(context).colorScheme.onPrimaryContainer, size: 32),
+              title: Text('Emergency information',
+                  style: t.titleMedium?.copyWith(
+                      color: Theme.of(context).colorScheme.onPrimaryContainer)),
+              subtitle: Text(
+                  settings.emergency.isEmpty
+                      ? 'Not set. Tap to add medical ID and contacts.'
+                      : 'Medical ID and ${settings.emergency.contacts.length} contact(s)',
+                  style: t.bodyMedium?.copyWith(
+                      color: Theme.of(context).colorScheme.onPrimaryContainer)),
+              trailing: Icon(Icons.chevron_right,
+                  color: Theme.of(context).colorScheme.onPrimaryContainer),
               onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(builder: (_) => const ElderProfileScreen())),
+                  MaterialPageRoute<void>(builder: (_) => const EmergencyScreen())),
             ),
           ),
+
+          // ---- Vitals
+          const SectionTitle('Vitals'),
+          TileRow(
+            left: VitalTile(
+                icon: Icons.favorite,
+                label: 'Heart rate',
+                value: v == null || v.heartRate == 0 ? '--' : '${v.heartRate}',
+                unit: 'bpm'),
+            right: VitalTile(
+                icon: Icons.air,
+                label: 'SpO2',
+                value: v == null || v.spo2 == 0 ? '--' : '${v.spo2}',
+                unit: '%'),
+          ),
+          TileRow(
+            left: VitalTile(
+                icon: Icons.thermostat,
+                label: 'Temperature',
+                value: v?.tempC == null ? '--' : v!.tempC!.toStringAsFixed(1),
+                unit: '°C'),
+            right: VitalTile(
+                icon: Icons.directions_walk,
+                label: 'Steps',
+                value: v?.steps == null ? '--' : '${v!.steps}'),
+          ),
+
+          // ---- Location
+          const SectionTitle('Location'),
+          if (v?.gpsFix == true) ...[
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.location_on),
+                title: Text(
+                    '${v!.lat!.toStringAsFixed(4)}, ${v.lon!.toStringAsFixed(4)}',
+                    style: careWatchMono(t.titleMedium)),
+                subtitle: const Text('Tap to open in Google Maps'),
+                onTap: () => openInMaps(v.lat!, v.lon!),
+              ),
+            ),
+            LocationMap(lat: v.lat!, lon: v.lon!),
+          ] else
+            const Card(
+              child: ListTile(
+                leading: Icon(Icons.location_off),
+                title: Text('No GPS fix'),
+                subtitle: Text('The map appears when the watch finds a signal.'),
+              ),
+            ),
+
+          // ---- Family
+          const SectionTitle('Family'),
           Card(
             child: ListTile(
+              minTileHeight: 64,
               leading: const Icon(Icons.qr_code_2),
               title: const Text('Pair family'),
               subtitle: const Text('Show a QR code for family to scan'),
               onTap: () => _showPairing(context),
             ),
           ),
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.medical_information),
-              title: const Text('Emergency information'),
-              subtitle: Text(context.watch<AppSettings>().emergency.isEmpty
-                  ? 'Not set. Tap to add medical ID and contacts.'
-                  : 'Medical ID and ${context.watch<AppSettings>().emergency.contacts.length} contact(s)'),
-              onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(builder: (_) => const EmergencyScreen())),
-            ),
-          ),
-          const SizedBox(height: 12),
-          // Rows sized by content, not a fixed aspect ratio, so long text
-          // (GPS coordinates, large system font) never overflows.
-          _TileRow(
-            left: _Tile('Heart rate',
-                v == null || v.heartRate == 0 ? '--' : '${v.heartRate} bpm'),
-            right: _Tile('Temperature',
-                v?.tempC == null ? '--' : '${v!.tempC!.toStringAsFixed(1)} °C'),
-          ),
-          const SizedBox(height: 12),
-          _TileRow(
-            left: _Tile('SpO2',
-                v == null || v.spo2 == 0 ? '--' : '${v.spo2} %'),
-            right: _Tile('Steps', v?.steps == null ? '--' : '${v!.steps}'),
-          ),
-          const SizedBox(height: 12),
-          FutureBuilder<int?>(
-            future: PhoneBattery.read(),
-            builder: (context, snap) => _TileRow(
-              left: _Tile('Watch battery',
-                  v?.battery == null ? '--' : '${v!.battery} %'),
-              right: _Tile('Phone battery',
-                  snap.data == null ? '--' : '${snap.data} %'),
-            ),
-          ),
-          const SizedBox(height: 12),
-          _TileRow(
-            left: _Tile('Worn', v == null ? '--' : (v.worn ? 'Yes' : 'No')),
-            right: v?.gpsFix == true
-                ? _Tile(
-                    'Location',
-                    '${v!.lat!.toStringAsFixed(4)}, ${v.lon!.toStringAsFixed(4)}',
-                    onTap: () => openInMaps(v.lat!, v.lon!),
-                    hint: 'Tap to open in Maps',
-                    mono: true)
-                : _Tile('Location', 'No GPS fix'),
-          ),
-          if (v?.gpsFix == true) ...[
-            const SizedBox(height: 12),
-            LocationMap(lat: v!.lat!, lon: v.lon!),
-          ],
-          const SizedBox(height: 12),
+
+          // ---- Tools
+          const SectionTitle('Tools'),
           OutlinedButton.icon(
             onPressed: w.link == LinkState.connected ? w.buzzTest : null,
             icon: const Icon(Icons.vibration),
             label: const Text('Buzz watch (test)'),
           ),
-          if (AppConfig.demoEnabled)
-          OutlinedButton.icon(
-            onPressed: w.demo ? w.stopDemo : w.startDemo,
-            icon: Icon(w.demo ? Icons.stop : Icons.science),
-            label: Text(w.demo ? 'Stop demo' : 'Demo mode (no watch needed)'),
-          ),
-          if (AppConfig.demoEnabled && w.demo)
+          if (AppConfig.demoEnabled) ...[
+            const SizedBox(height: CareWatchTokens.spaceSm),
+            OutlinedButton.icon(
+              onPressed: w.demo ? w.stopDemo : w.startDemo,
+              icon: Icon(w.demo ? Icons.stop : Icons.science),
+              label: Text(w.demo ? 'Stop demo' : 'Demo mode (no watch needed)'),
+            ),
+          ],
+          if (AppConfig.demoEnabled && w.demo) ...[
+            const SizedBox(height: CareWatchTokens.spaceSm),
             OutlinedButton.icon(
               onPressed: () => w.simulateAlert(AlertType.fall),
               icon: const Icon(Icons.personal_injury),
               label: const Text('Simulate fall alert'),
             ),
-          const SizedBox(height: 16),
-          Text('Alerts', style: Theme.of(context).textTheme.titleMedium),
-          if (w.alerts.isEmpty) const Text('None yet'),
-          for (final a in w.alerts)
-            ListTile(
-              leading: const Icon(Icons.warning_amber),
-              title: Text(a.title),
-              subtitle: Text(a.at.toLocal().toString()),
+          ],
+
+          // ---- Alerts
+          const SectionTitle('Alerts'),
+          if (w.alerts.isEmpty)
+            const Card(
+              child: ListTile(
+                leading: Icon(Icons.check_circle_outline),
+                title: Text('No alerts yet'),
+              ),
             ),
+          for (final a in w.alerts) AlertTile(type: a.type, title: a.title, at: a.at),
+          const SizedBox(height: CareWatchTokens.space2xl),
         ],
       ),
     );
@@ -160,7 +248,7 @@ void _showPairing(BuildContext context) {
           ),
           const SizedBox(height: 12),
           const Text(
-              'Anyone who scans this sees live health data and location. Show it only to family.'),
+              'Anyone who scans this sees live health data, medical information and location. Show it only to family.'),
         ],
       ),
       actions: [
@@ -178,85 +266,19 @@ void _showPairing(BuildContext context) {
   );
 }
 
-class _StatusCard extends StatelessWidget {
-  const _StatusCard({required this.link});
+class _LinkChip extends StatelessWidget {
+  const _LinkChip({required this.link});
   final LinkState link;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final warn = Theme.of(context).extension<WarningColors>()!.warning;
-    final (label, color) = switch (link) {
-      LinkState.connected => ('Watch connected', scheme.primary),
-      LinkState.scanning => ('Searching for watch…', warn),
-      LinkState.connecting => ('Connecting…', warn),
-      LinkState.lost => ('Watch out of range', scheme.error),
-      LinkState.idle => ('Not started', scheme.outline),
+    final (label, icon, tone) = switch (link) {
+      LinkState.connected => ('Watch connected', Icons.bluetooth_connected, Tone.ok),
+      LinkState.scanning => ('Searching…', Icons.bluetooth_searching, Tone.warn),
+      LinkState.connecting => ('Connecting…', Icons.bluetooth_searching, Tone.warn),
+      LinkState.lost => ('Out of range', Icons.bluetooth_disabled, Tone.critical),
+      LinkState.idle => ('Not started', Icons.bluetooth, Tone.neutral),
     };
-    return Card(
-      child: ListTile(
-        leading: Icon(Icons.watch, color: color),
-        title: Text(label),
-      ),
-    );
-  }
-}
-
-class _TileRow extends StatelessWidget {
-  const _TileRow({required this.left, required this.right});
-  final Widget left, right;
-
-  @override
-  Widget build(BuildContext context) {
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(child: left),
-          const SizedBox(width: 12),
-          Expanded(child: right),
-        ],
-      ),
-    );
-  }
-}
-
-class _Tile extends StatelessWidget {
-  const _Tile(this.label, this.value, {this.onTap, this.hint, this.mono = false});
-  final String label, value;
-  final bool mono;
-  final VoidCallback? onTap;
-  final String? hint;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(label, style: theme.textTheme.labelMedium),
-              const SizedBox(height: 4),
-              Text(value,
-                  style: mono
-                      ? careWatchMono(theme.textTheme.titleMedium)
-                      : theme.textTheme.titleLarge),
-              if (onTap != null && hint != null) ...[
-                const SizedBox(height: 4),
-                Text(hint!,
-                    style: theme.textTheme.labelSmall
-                        ?.copyWith(color: theme.colorScheme.primary)),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
+    return InfoChip(icon: icon, label: label, tone: tone);
   }
 }

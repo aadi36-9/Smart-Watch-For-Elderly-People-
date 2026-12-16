@@ -215,3 +215,18 @@ ThemeData careWatchTheme(Brightness brightness) {
     materialTapTargetSize: MaterialTapTargetSize.padded,
   );
 }
+
+/// Meaning of a colour, so screens never hard-code red/green/amber.
+enum Tone { neutral, ok, warn, critical }
+
+/// Background and foreground for a [Tone], from the current theme.
+({Color bg, Color fg}) toneColors(BuildContext context, Tone tone) {
+  final s = Theme.of(context).colorScheme;
+  final w = Theme.of(context).extension<WarningColors>()!;
+  return switch (tone) {
+    Tone.neutral => (bg: s.surfaceContainerLow, fg: s.onSurface),
+    Tone.ok => (bg: s.primaryContainer, fg: s.onPrimaryContainer),
+    Tone.warn => (bg: w.warningContainer, fg: w.onWarningContainer),
+    Tone.critical => (bg: s.errorContainer, fg: s.onErrorContainer),
+  };
+}

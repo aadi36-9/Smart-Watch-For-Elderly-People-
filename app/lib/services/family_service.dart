@@ -11,7 +11,8 @@ import 'onesignal_cloud_sink.dart';
 class FamilyAlert {
   final String title, body;
   final DateTime at;
-  FamilyAlert(this.title, this.body, this.at);
+  final AlertType type;
+  FamilyAlert(this.title, this.body, this.at, this.type);
 }
 
 class HistPoint {
@@ -87,7 +88,7 @@ class FamilyService extends ChangeNotifier {
             final a = WatchAlert.fromName(
                 d['type'] as String, (d['value'] ?? 0) as int,
                 DateTime.fromMillisecondsSinceEpoch((d['at'] ?? 0) as int));
-            return a == null ? null : FamilyAlert(a.title, _detail(d.data()), a.at);
+            return a == null ? null : FamilyAlert(a.title, _detail(d.data()), a.at, a.type);
           })
           .whereType<FamilyAlert>()
           .where((a) => a.at.isAfter(cutoff))

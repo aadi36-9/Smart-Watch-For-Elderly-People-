@@ -58,7 +58,7 @@ class ElderWatchApp extends StatelessWidget {
       title: 'ElderWatch',
       theme: careWatchTheme(Brightness.light),
       darkTheme: careWatchTheme(Brightness.dark),
-      themeMode: ThemeMode.system,
+      themeMode: context.watch<AppSettings>().themeMode,
       home: switch (role) {
         AppRole.none => const RoleScreen(),
         AppRole.elder => const _ElderRoot(),

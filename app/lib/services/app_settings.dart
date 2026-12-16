@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart' show ThemeMode;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/emergency_info.dart';
@@ -20,6 +21,10 @@ class AppSettings extends ChangeNotifier {
         emergency = EmergencyInfo.decode(_prefs.getString('emergency')),
         profile = ElderProfile.decode(_prefs.getString('profile')),
         familyName = _prefs.getString('familyName') ?? '',
+        themeMode = ThemeMode.values.firstWhere(
+          (m) => m.name == _prefs.getString('themeMode'),
+          orElse: () => ThemeMode.system,
+        ),
         memberId = _prefs.getString('memberId') ?? _newMemberId(_prefs);
 
   final SharedPreferences _prefs;
@@ -36,6 +41,9 @@ class AppSettings extends ChangeNotifier {
 
   /// Family phone: the name shown to the elder, and a random id for this phone.
   String familyName;
+
+  /// App theme: follow the phone, always light, or always dark (D34).
+  ThemeMode themeMode;
   final String memberId;
 
   static String _newMemberId(SharedPreferences prefs) {
@@ -87,6 +95,12 @@ class AppSettings extends ChangeNotifier {
   Future<void> saveProfile(ElderProfile p) async {
     profile = p;
     await _prefs.setString('profile', p.encode());
+    notifyListeners();
+  }
+
+  Future<void> saveThemeMode(ThemeMode m) async {
+    themeMode = m;
+    await _prefs.setString('themeMode', m.name);
     notifyListeners();
   }
 

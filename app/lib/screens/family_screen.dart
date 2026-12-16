@@ -3,15 +3,20 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../services/app_settings.dart';
-import '../services/links.dart';
-import '../widgets/location_map.dart';
-import '../services/family_service.dart';
 import '../models/profile.dart';
+import '../models/vitals.dart';
+import '../services/app_settings.dart';
+import '../services/family_service.dart';
+import '../services/links.dart';
 import '../services/profile_service.dart';
 import '../theme/carewatch_theme.dart';
+import '../widgets/alert_tile.dart';
+import '../widgets/location_map.dart';
+import '../widgets/theme_picker.dart';
+import '../widgets/vital_tile.dart';
 import 'family_profile_screen.dart';
 
+/// Family mode home. Layout: docs/DECISIONS.md D34.
 class FamilyScreen extends StatefulWidget {
   const FamilyScreen({super.key});
 
@@ -41,10 +46,17 @@ class _FamilyScreenState extends State<FamilyScreen> {
     final v = f.live;
     final age = v == null ? null : DateTime.now().difference(v.receivedAt);
     final stale = age == null || age.inSeconds > 60;
+    final t = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    final recentFall = (v?.fallActive == true && !stale) ||
+        f.alerts.any((a) =>
+            a.type == AlertType.fall && DateTime.now().difference(a.at).inMinutes < 10);
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('ElderWatch · Family'),
+        title: const Text('CareWatch · Family'),
         actions: [
+          const ThemeButton(),
           IconButton(
             tooltip: 'Leave',
             icon: const Icon(Icons.logout),
@@ -53,94 +65,169 @@ class _FamilyScreenState extends State<FamilyScreen> {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(CareWatchTokens.spaceLg),
         children: [
+          if (recentFall)
+            const StatusBanner(
+              icon: Icons.personal_injury,
+              title: 'Possible fall detected',
+              subtitle: 'See the alert list below and call to check in.',
+            ),
+
+          // ---- Header: elder, live state
           StreamBuilder<ElderProfile?>(
             stream: ProfileService(context.read<AppSettings>().familyCode).watchProfile(),
             builder: (context, snap) {
               final p = snap.data;
+              final name = p == null || p.name.isEmpty ? 'Elder (profile not set)' : p.name;
               return Card(
-                child: ListTile(
-                  leading: CircleAvatar(child: Text(p?.initials ?? '?')),
-                  title: Text(p == null || p.name.isEmpty ? 'Elder (profile not set)' : p.name),
-                  subtitle: Text(p?.age == null ? 'Profile and family' : 'Age ${p!.age} · Profile and family'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                      builder: (_) => const FamilyProfileScreen())),
+                child: Padding(
+                  padding: const EdgeInsets.all(CareWatchTokens.spaceLg),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      InkWell(
+                        borderRadius: BorderRadius.circular(CareWatchTokens.radiusMd),
+                        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                            builder: (_) => const FamilyProfileScreen())),
+                        child: Row(children: [
+                          CircleAvatar(
+                              radius: 28,
+                              child: Text(p?.initials ?? '?', style: t.headlineSmall)),
+                          const SizedBox(width: CareWatchTokens.spaceMd),
+                          Expanded(
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text(name, style: t.headlineSmall),
+                              Text(
+                                  p?.age == null
+                                      ? 'Profile and medical information'
+                                      : 'Age ${p!.age} · Profile and medical information',
+                                  style: t.bodyMedium),
+                            ]),
+                          ),
+                          const Icon(Icons.chevron_right),
+                        ]),
+                      ),
+                      const SizedBox(height: CareWatchTokens.spaceMd),
+                      Wrap(spacing: 8, runSpacing: 8, children: [
+                        InfoChip(
+                          icon: stale ? Icons.cloud_off : Icons.sensors,
+                          tone: stale ? Tone.critical : Tone.ok,
+                          label: v == null
+                              ? 'Waiting for data'
+                              : stale
+                                  ? 'No data for ${_ago(age!)}'
+                                  : 'Live · ${_ago(age!)} ago',
+                        ),
+                        if (v != null)
+                          InfoChip(
+                            icon: Icons.watch,
+                            label: v.worn ? 'Watch worn' : 'Watch not worn',
+                            tone: v.worn ? Tone.neutral : Tone.warn,
+                          ),
+                        if (v != null)
+                          InfoChip(
+                              icon: Icons.battery_std,
+                              label: v.battery == null ? 'Watch --' : 'Watch ${v.battery}%'),
+                        if (v != null)
+                          InfoChip(
+                              icon: Icons.smartphone,
+                              label: v.phoneBattery == null
+                                  ? 'Phone --'
+                                  : 'Phone ${v.phoneBattery}%'),
+                      ]),
+                      if (f.error != null) ...[
+                        const SizedBox(height: CareWatchTokens.spaceSm),
+                        Text(f.error!, style: t.bodyMedium?.copyWith(color: scheme.error)),
+                      ],
+                    ],
+                  ),
                 ),
               );
             },
           ),
-          Card(
-            child: ListTile(
-              leading: Icon(Icons.favorite, color: stale ? Theme.of(context).colorScheme.error : Theme.of(context).colorScheme.primary),
-              title: Text(v == null
-                  ? 'Waiting for data…'
-                  : stale
-                      ? 'No recent data (${_ago(age!)} ago)'
-                      : 'Live (updated ${_ago(age!)} ago)'),
-              subtitle: f.error == null ? null : Text(f.error!),
-            ),
-          ),
+
+          // ---- Vitals
           if (v != null) ...[
-            // Content-sized rows instead of a fixed aspect ratio: no overflow
-            // with long GPS text or a large system font.
-            _TileRow(
-              left: _Tile('Heart rate',
-                  v.heartRate == 0 ? '--' : '${v.heartRate} bpm'),
-              right: _Tile('Temperature',
-                  v.tempC == null ? '--' : '${v.tempC!.toStringAsFixed(1)} °C'),
+            const SectionTitle('Vitals'),
+            TileRow(
+              left: VitalTile(
+                  icon: Icons.favorite,
+                  label: 'Heart rate',
+                  value: v.heartRate == 0 ? '--' : '${v.heartRate}',
+                  unit: 'bpm'),
+              right: VitalTile(
+                  icon: Icons.air,
+                  label: 'SpO2',
+                  value: v.spo2 == 0 ? '--' : '${v.spo2}',
+                  unit: '%'),
             ),
-            const SizedBox(height: 12),
-            _TileRow(
-              left: _Tile('SpO2', v.spo2 == 0 ? '--' : '${v.spo2} %'),
-              right: _Tile('Steps', v.steps == null ? '--' : '${v.steps}'),
+            TileRow(
+              left: VitalTile(
+                  icon: Icons.thermostat,
+                  label: 'Temperature',
+                  value: v.tempC == null ? '--' : v.tempC!.toStringAsFixed(1),
+                  unit: '°C'),
+              right: VitalTile(
+                  icon: Icons.directions_walk,
+                  label: 'Steps',
+                  value: v.steps == null ? '--' : '${v.steps}'),
             ),
-            const SizedBox(height: 12),
-            _TileRow(
-              left: _Tile('Watch battery',
-                  v.battery == null ? '--' : '${v.battery} %'),
-              right: _Tile('Elder phone battery',
-                  v.phoneBattery == null ? '--' : '${v.phoneBattery} %'),
-            ),
-            const SizedBox(height: 12),
-            _TileRow(
-              left: _Tile('Watch worn', v.worn ? 'Yes' : 'No'),
-              right: v.gpsFix
-                  ? _Tile(
-                      'Location',
-                      '${v.lat!.toStringAsFixed(4)}, ${v.lon!.toStringAsFixed(4)}',
-                      onTap: () => openInMaps(v.lat!, v.lon!),
-                      hint: 'Tap to open in Maps',
-                    mono: true)
-                  : _Tile('Location', 'No GPS fix'),
-            ),
-            if (v.gpsFix) ...[
-              const SizedBox(height: 12),
-              LocationMap(lat: v.lat!, lon: v.lon!),
-            ],
           ],
-          const SizedBox(height: 16),
-          Text('Heart rate, last 30 min',
-              style: Theme.of(context).textTheme.titleMedium),
-          SizedBox(
-            height: 80,
-            child: CustomPaint(
-              painter: _Spark(f.history.map((p) => p.hr.toDouble()).toList(),
-                  Theme.of(context).colorScheme.primary),
-              size: Size.infinite,
+
+          // ---- Heart rate trend
+          const SectionTitle('Heart rate, last 30 min'),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(CareWatchTokens.spaceLg),
+              child: SizedBox(
+                height: 100,
+                child: f.history.where((p) => p.hr > 0).length < 2
+                    ? Center(child: Text('Not enough data yet', style: t.bodyMedium))
+                    : CustomPaint(
+                        painter: _Spark(
+                            f.history.map((p) => p.hr.toDouble()).toList(), scheme.primary),
+                        size: Size.infinite,
+                      ),
+              ),
             ),
           ),
-          const SizedBox(height: 16),
-          Text('Alerts, last hour', style: Theme.of(context).textTheme.titleMedium),
-          if (f.alerts.isEmpty) const Text('None'),
-          for (final a in f.alerts)
-            ListTile(
-              leading: const Icon(Icons.warning_amber),
-              title: Text(a.title),
-              subtitle: Text('${a.body}\n${a.at.toLocal()}'),
-              isThreeLine: true,
+
+          // ---- Location
+          if (v != null) ...[
+            const SectionTitle('Location'),
+            if (v.gpsFix) ...[
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.location_on),
+                  title: Text('${v.lat!.toStringAsFixed(4)}, ${v.lon!.toStringAsFixed(4)}',
+                      style: careWatchMono(t.titleMedium)),
+                  subtitle: const Text('Tap to open in Google Maps'),
+                  onTap: () => openInMaps(v.lat!, v.lon!),
+                ),
+              ),
+              LocationMap(lat: v.lat!, lon: v.lon!),
+            ] else
+              const Card(
+                child: ListTile(
+                  leading: Icon(Icons.location_off),
+                  title: Text('No GPS fix'),
+                ),
+              ),
+          ],
+
+          // ---- Alerts
+          const SectionTitle('Alerts, last hour'),
+          if (f.alerts.isEmpty)
+            const Card(
+              child: ListTile(
+                leading: Icon(Icons.check_circle_outline),
+                title: Text('No alerts in the last hour'),
+              ),
             ),
+          for (final a in f.alerts)
+            AlertTile(type: a.type, title: a.title, at: a.at, detail: a.body),
+          const SizedBox(height: CareWatchTokens.space2xl),
         ],
       ),
     );
@@ -148,63 +235,6 @@ class _FamilyScreenState extends State<FamilyScreen> {
 
   String _ago(Duration d) =>
       d.inMinutes >= 1 ? '${d.inMinutes} min' : '${d.inSeconds} s';
-}
-
-class _TileRow extends StatelessWidget {
-  const _TileRow({required this.left, required this.right});
-  final Widget left, right;
-
-  @override
-  Widget build(BuildContext context) => IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(child: left),
-            const SizedBox(width: 12),
-            Expanded(child: right),
-          ],
-        ),
-      );
-}
-
-class _Tile extends StatelessWidget {
-  const _Tile(this.label, this.value, {this.onTap, this.hint, this.mono = false});
-  final String label, value;
-  final bool mono;
-  final VoidCallback? onTap;
-  final String? hint;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(label, style: theme.textTheme.labelMedium),
-              const SizedBox(height: 4),
-              Text(value,
-                  style: mono
-                      ? careWatchMono(theme.textTheme.titleMedium)
-                      : theme.textTheme.titleLarge),
-              if (onTap != null && hint != null) ...[
-                const SizedBox(height: 4),
-                Text(hint!,
-                    style: theme.textTheme.labelSmall
-                        ?.copyWith(color: theme.colorScheme.primary)),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 class _Spark extends CustomPainter {
@@ -229,7 +259,9 @@ class _Spark extends CustomPainter {
         Paint()
           ..color = color
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 2);
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round
+          ..strokeWidth = 3);
   }
 
   @override
