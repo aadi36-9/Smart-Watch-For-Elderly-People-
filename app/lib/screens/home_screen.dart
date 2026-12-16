@@ -29,8 +29,21 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   bool _fallDismissed = false;
 
-  void _push(Widget page) =>
-      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+  // Pushed routes sit above the providers made in _ElderRoot, so hand the
+  // services across explicitly (this caused the MedicationService error).
+  void _push(Widget page) {
+    final meds = context.read<MedicationService>();
+    final watch = context.read<WatchService>();
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => MultiProvider(
+        providers: [
+          ChangeNotifierProvider<MedicationService>.value(value: meds),
+          ChangeNotifierProvider<WatchService>.value(value: watch),
+        ],
+        child: page,
+      ),
+    ));
+  }
 
   Future<void> _switchRole() async {
     final settings = context.read<AppSettings>();

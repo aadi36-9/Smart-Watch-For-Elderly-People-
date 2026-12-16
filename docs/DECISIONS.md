@@ -327,3 +327,7 @@ Confidence tags: **[Certain]** hard fact, **[Likely]** strong inference, **[Gues
 - "Taken" is shared via `meds/main.taken` (keys `date|id|minutes`, today only). Elder or family can tap it. Writes use merge so a family edit cannot erase `taken`.
 - Alert sent once per dose (`missed_<token>` kept locally). Alert doc id carries a label hash so two missed doses at the same minute do not overwrite.
 - Limits (state in viva): phone off or app killed = no detection; grace is fixed; daily schedule only; "Taken" is self-reported, not verified.
+
+## D38 — Pass services into pushed routes
+- Bug: Medicine reminders screen (pushed route) could not find MedicationService. Routes sit under the Navigator, above the providers created in `_ElderRoot`.
+- Fix: elder `_push` re-provides MedicationService and WatchService with `.value` (same instances, no duplicates). Family uses a tab, not a route, so it was unaffected.
