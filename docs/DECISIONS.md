@@ -211,3 +211,12 @@ Confidence tags: **[Certain]** hard fact, **[Likely]** strong inference, **[Gues
 - **Limits:** [Likely] OpenStreetMap's public tile server is for light use. A product needs its own tile provider. [Certain] The map needs internet on the phone. The credit line "© OpenStreetMap contributors" must stay visible (licence).
 - **Package versions:** `flutter_map ^7.0.2` and `latlong2 ^0.9.1` are unverified. If `pub get` rejects them or the API differs, adjust.
 - **Status:** Written without compiling. On branch `osm-map` (built on `emergency-info`).
+
+## D26. Interactive map: inline card plus full-screen page
+- **Chosen:** The map card (D25) is now interactive. Inline: pinch to zoom, two-finger move, double-tap zoom, +/- buttons, and a full-screen button. Full screen: one-finger drag, pinch, double-tap, +/- , recenter, and an "open in Google Maps" button in the top bar.
+- **Why no one-finger drag inline:** [Certain] The card sits inside a scrolling page. One-finger drag would fight with page scroll and trap the user on the map. Full screen has no scroll, so full gestures are safe there.
+- **Changed from D25:** Tapping the card no longer opens Google Maps directly. Google Maps is now one button inside full screen (D23 still holds as the fallback).
+- **Why not Google Maps SDK:** unchanged, needs a billing account (D23).
+- **Cost:** [Certain] Still zero. Same OSM tiles. [Likely] More panning means more tile requests. Fine for a prototype; OSM's public server is not for heavy use.
+- **Pin fix:** marker anchored at its tip (`Alignment.topCenter`) so the point sits on the real coordinate.
+- **Status:** Written without compiling. On branch `osm-map-interactive` (built on `osm-map`).
