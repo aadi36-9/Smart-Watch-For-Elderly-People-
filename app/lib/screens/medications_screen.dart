@@ -76,6 +76,23 @@ class MedicationsBody extends StatelessWidget {
             ),
             if (svc.error != null)
               Text(svc.error!, style: t.bodyMedium?.copyWith(color: s.error)),
+            if (svc.todayDoses().isNotEmpty) ...[
+              const SectionTitle('Today'),
+              Card(
+                child: Column(children: [
+                  for (final d in svc.todayDoses())
+                    _DoseRow(dose: d, onTaken: () => svc.markTaken(d.med, d.minutes)),
+                ]),
+              ),
+              if (svc.ring)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: CareWatchTokens.spaceSm),
+                  child: Text(
+                      'If a dose is not marked taken within 30 minutes, your family gets an alert.',
+                      style: t.bodyMedium?.copyWith(color: s.onSurfaceVariant)),
+                ),
+              const SectionTitle('All medicines'),
+            ],
             for (final m in svc.items)
               Card(
                 child: Padding(
@@ -254,6 +271,37 @@ class _MedicationFormState extends State<_MedicationForm> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _DoseRow extends StatelessWidget {
+  const _DoseRow({required this.dose, required this.onTaken});
+  final Dose dose;
+  final VoidCallback onTaken;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final (label, tone) = switch (dose.state) {
+      DoseState.taken => ('Taken', Tone.ok),
+      DoseState.due => ('Due now', Tone.warn),
+      DoseState.missed => ('Missed', Tone.critical),
+      DoseState.upcoming => ('Upcoming', Tone.neutral),
+      DoseState.past => ('Earlier', Tone.neutral),
+    };
+    final canMark = dose.state == DoseState.due || dose.state == DoseState.missed;
+    return ListTile(
+      minTileHeight: 64,
+      leading: Icon(
+          dose.state == DoseState.taken ? Icons.check_circle : Icons.alarm,
+          color: toneColors(context, tone == Tone.neutral ? Tone.ok : tone).fg),
+      title: Text(dose.med.name, style: t.titleMedium),
+      subtitle: Text(
+          '${Medication.timeText(dose.minutes)}${dose.med.dose.isEmpty ? '' : ' · ${dose.med.dose}'}'),
+      trailing: canMark
+          ? FilledButton(onPressed: onTaken, child: const Text('Taken'))
+          : InfoChip(icon: Icons.circle, label: label, tone: tone),
     );
   }
 }

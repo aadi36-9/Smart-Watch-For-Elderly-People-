@@ -16,7 +16,7 @@ service cloud.firestore {
               'fall', 'battery', 'steps', 'at', 'type', 'value',
               'name', 'age', 'phone', 'phoneBattery',
               'bloodGroup', 'conditions', 'allergies', 'medications',
-              'notes', 'contacts', 'items']);
+              'notes', 'contacts', 'items', 'label', 'taken']);
       allow delete: if false;
     }
   }

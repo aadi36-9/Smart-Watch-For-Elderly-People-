@@ -3,25 +3,32 @@
 class Medication {
   final String id, name, dose, note;
   final List<int> times;
+
+  /// Milliseconds since epoch of the last edit. Doses whose time is before this
+  /// moment are never reported as missed (a medicine added at 9 PM with an 8 AM
+  /// time must not alarm family).
+  final int updatedAt;
   const Medication({
     required this.id,
     required this.name,
     this.dose = '',
     this.note = '',
     this.times = const [],
+    this.updatedAt = 0,
   });
 
-  Medication copyWith({String? name, String? dose, String? note, List<int>? times}) =>
+  Medication copyWith({String? name, String? dose, String? note, List<int>? times, int? updatedAt}) =>
       Medication(
         id: id,
         name: name ?? this.name,
         dose: dose ?? this.dose,
         note: note ?? this.note,
         times: times ?? this.times,
+        updatedAt: updatedAt ?? this.updatedAt,
       );
 
   Map<String, dynamic> toMap() =>
-      {'id': id, 'name': name, 'dose': dose, 'note': note, 'times': times};
+      {'id': id, 'name': name, 'dose': dose, 'note': note, 'times': times, 'updatedAt': updatedAt};
 
   static Medication? fromMap(Object? o) {
     if (o is! Map) return null;
@@ -37,6 +44,7 @@ class Medication {
       dose: '${o['dose'] ?? ''}',
       note: '${o['note'] ?? ''}',
       times: times,
+      updatedAt: (o['updatedAt'] as num?)?.toInt() ?? 0,
     );
   }
 

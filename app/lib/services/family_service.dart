@@ -87,7 +87,8 @@ class FamilyService extends ChangeNotifier {
           .map((d) {
             final a = WatchAlert.fromName(
                 d['type'] as String, (d['value'] ?? 0) as int,
-                DateTime.fromMillisecondsSinceEpoch((d['at'] ?? 0) as int));
+                DateTime.fromMillisecondsSinceEpoch((d['at'] ?? 0) as int),
+                label: '${d['label'] ?? ''}');
             return a == null ? null : FamilyAlert(a.title, _detail(d.data()), a.at, a.type);
           })
           .whereType<FamilyAlert>()
@@ -100,6 +101,9 @@ class FamilyService extends ChangeNotifier {
   }
 
   String _detail(Map<String, dynamic> d) {
+    if (d['type'] == 'missedDose') {
+      return 'Not marked as taken within 30 minutes of the scheduled time.';
+    }
     final b = StringBuffer();
     if ((d['hr'] ?? 0) > 0) b.write('Heart rate ${d['hr']} bpm. ');
     if (d['lat'] != null) {

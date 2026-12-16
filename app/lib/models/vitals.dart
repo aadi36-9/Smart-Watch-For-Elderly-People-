@@ -59,18 +59,21 @@ class Vitals {
   }
 }
 
-enum AlertType { fall, hrHigh, hrLow, fever, removed, linkLost }
+enum AlertType { fall, hrHigh, hrLow, fever, removed, linkLost, missedDose }
 
 class WatchAlert {
   final AlertType type;
   final int value;
   final DateTime at;
-  WatchAlert(this.type, this.value, this.at);
+
+  /// Extra text, used by missedDose: "Metformin at 8:00 AM".
+  final String label;
+  WatchAlert(this.type, this.value, this.at, {this.label = ''});
 
   /// Rebuilds an alert from its database record.
-  static WatchAlert? fromName(String name, int value, DateTime at) {
+  static WatchAlert? fromName(String name, int value, DateTime at, {String label = ''}) {
     for (final t in AlertType.values) {
-      if (t.name == name) return WatchAlert(t, value, at);
+      if (t.name == name) return WatchAlert(t, value, at, label: label);
     }
     return null;
   }
@@ -104,6 +107,8 @@ class WatchAlert {
         return 'Watch was taken off';
       case AlertType.linkLost:
         return 'Watch out of range';
+      case AlertType.missedDose:
+        return 'Missed dose: $label';
     }
   }
 }

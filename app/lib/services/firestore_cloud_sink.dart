@@ -70,9 +70,12 @@ class FirestoreCloudSink implements CloudSink {
   Future<void> sendAlert(WatchAlert alert, {Vitals? lastVitals}) async {
     try {
       final ms = alert.at.millisecondsSinceEpoch;
-      await _root.collection('alerts').doc('${(ms ~/ 60000) % 60}_${alert.type.name}').set({
+      // Two missed medicines in the same minute must not overwrite each other.
+      final suffix = alert.label.isEmpty ? '' : '_${alert.label.hashCode.abs() % 1000}';
+      await _root.collection('alerts').doc('${(ms ~/ 60000) % 60}_${alert.type.name}$suffix').set({
         'type': alert.type.name,
         'value': alert.value,
+        'label': alert.label,
         'hr': lastVitals?.heartRate,
         'tempC': lastVitals?.tempC,
         'lat': lastVitals?.lat,

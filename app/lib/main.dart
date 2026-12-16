@@ -69,6 +69,17 @@ class ElderWatchApp extends StatelessWidget {
   }
 }
 
+/// Push + database sink for one pairing token. Each caller gets its own copy.
+CloudSink _buildSink(String token) {
+  final sinks = <CloudSink>[
+    if (AppConfig.pushConfigured)
+      OneSignalCloudSink(
+          appId: AppConfig.osAppId, restKey: AppConfig.osRestKey, familyCode: token),
+    if (AppConfig.firebaseReady) FirestoreCloudSink(token),
+  ];
+  return sinks.isEmpty ? NoopCloudSink() : CompositeCloudSink(sinks);
+}
+
 class _ElderRoot extends StatelessWidget {
   const _ElderRoot();
 
@@ -79,18 +90,12 @@ class _ElderRoot extends StatelessWidget {
       key: ValueKey(token), // new token -> fresh service and sinks
       providers: [
         ChangeNotifierProvider<MedicationService>(
-          create: (ctx) => MedicationService(token, ctx.read<NotificationService>(), ring: true)..start(),
+          create: (ctx) => MedicationService(token, ctx.read<NotificationService>(),
+              ring: true, sink: _buildSink(token))
+            ..start(),
         ),
         ChangeNotifierProvider<WatchService>(
       create: (ctx) {
-        final sinks = <CloudSink>[
-          if (AppConfig.pushConfigured)
-            OneSignalCloudSink(
-                appId: AppConfig.osAppId,
-                restKey: AppConfig.osRestKey,
-                familyCode: token),
-          if (AppConfig.firebaseReady) FirestoreCloudSink(token),
-        ];
         // Re-publish the profile whenever the token is new (first run, or after
         // "New code"), so family always sees it. Fire and forget.
         final profile = ctx.read<AppSettings>().profile;
@@ -101,9 +106,7 @@ class _ElderRoot extends StatelessWidget {
         if (AppConfig.firebaseReady && !med.isEmpty) {
           ProfileService(token).pushMedical(med);
         }
-        final CloudSink sink =
-            sinks.isEmpty ? NoopCloudSink() : CompositeCloudSink(sinks);
-        return WatchService(ctx.read<NotificationService>(), sink)..start();
+        return WatchService(ctx.read<NotificationService>(), _buildSink(token))..start();
       },
         ),
       ],

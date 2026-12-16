@@ -318,3 +318,12 @@ Confidence tags: **[Certain]** hard fact, **[Likely]** strong inference, **[Gues
 - **Android changes:** `RECEIVE_BOOT_COMPLETED` permission and two receivers in `AndroidManifest.xml` (needed for scheduled notifications). `timezone` added as an explicit dependency (already used by the notification plugin).
 - **Package check:** `zonedSchedule` arguments follow `flutter_local_notifications` 17.x. If the build rejects `uiLocalNotificationDateInterpretation` or `androidScheduleMode`, adjust for the installed version.
 - **Status (D35-D36):** Written without compiling. On branch `stitch-ui-meds` (built on `carewatch-theme`).
+
+## D37 — Missed-dose alert to family
+- Rule: a dose not marked "Taken" within 30 minutes of its time raises a `missedDose` alert (push + Firestore alert doc) to family. Reason: AP asked that family be told; 30 min avoids false alarms from a slow tap.
+- Only the elder phone detects (one detector = no duplicate pushes). Checked every minute and on each sync.
+- Window: doses up to 6 h late only. Reason: a phone switched on at night must not fire alerts for the morning.
+- Doses due before the medicine was added or last edited (`updatedAt`) are never reported. Reason: adding a medicine at 3 pm must not flag its 8 am slot.
+- "Taken" is shared via `meds/main.taken` (keys `date|id|minutes`, today only). Elder or family can tap it. Writes use merge so a family edit cannot erase `taken`.
+- Alert sent once per dose (`missed_<token>` kept locally). Alert doc id carries a label hash so two missed doses at the same minute do not overwrite.
+- Limits (state in viva): phone off or app killed = no detection; grace is fixed; daily schedule only; "Taken" is self-reported, not verified.

@@ -45,7 +45,11 @@ class OneSignalCloudSink implements CloudSink {
         'external_id': [externalIdFor(familyCode)]
       },
       'headings': {'en': alert.title},
-      'contents': {'en': b.isEmpty ? 'Open the app for details.' : b.toString()},
+      'contents': {
+        'en': alert.type == AlertType.missedDose
+            ? 'Not marked as taken within 30 minutes of the scheduled time.'
+            : (b.isEmpty ? 'Open the app for details.' : b.toString())
+      },
       'priority': 10,
       'data': {
         'type': alert.type.name,

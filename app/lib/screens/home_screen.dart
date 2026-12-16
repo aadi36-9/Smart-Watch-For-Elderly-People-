@@ -87,6 +87,7 @@ class _HomeScreenState extends State<HomeScreen> {
           };
 
     final next = nextDose(meds.items, DateTime.now());
+    final dueNow = meds.todayDoses().where((d) => d.state == DoseState.due || d.state == DoseState.missed).toList();
 
     return Scaffold(
       appBar: AppBar(
@@ -109,6 +110,21 @@ class _HomeScreenState extends State<HomeScreen> {
                 ? FilledButton(onPressed: w.requestBluetoothOn, child: const Text('Turn on'))
                 : null,
           ),
+
+          // ---- Medicine due: tap Taken so family is not alerted
+          for (final d in dueNow.take(2))
+            StatusBanner(
+              icon: Icons.medication,
+              tone: d.state == DoseState.missed ? Tone.critical : Tone.warn,
+              title: d.state == DoseState.missed
+                  ? 'Missed: ${d.med.name}'
+                  : 'Time for ${d.med.name}',
+              subtitle:
+                  '${Medication.timeText(d.minutes)}${d.med.dose.isEmpty ? '' : ' · ${d.med.dose}'}',
+              action: FilledButton(
+                  onPressed: () => meds.markTaken(d.med, d.minutes),
+                  child: const Text('Taken')),
+            ),
 
           // ---- Fall alert: solid red with two actions
           if (recentFall && !_fallDismissed)

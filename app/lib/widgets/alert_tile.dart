@@ -5,7 +5,7 @@ import '../theme/carewatch_theme.dart';
 
 Tone alertTone(AlertType t) => switch (t) {
       AlertType.fall || AlertType.hrHigh || AlertType.hrLow => Tone.critical,
-      AlertType.fever || AlertType.removed => Tone.warn,
+      AlertType.fever || AlertType.removed || AlertType.missedDose => Tone.warn,
       AlertType.linkLost => Tone.info,
     };
 
@@ -39,6 +39,7 @@ IconData alertIcon(AlertType t) => switch (t) {
       AlertType.fever => Icons.thermostat,
       AlertType.removed => Icons.watch_off,
       AlertType.linkLost => Icons.bluetooth_disabled,
+      AlertType.missedDose => Icons.medication,
     };
 
 String timeAgo(DateTime t) {
