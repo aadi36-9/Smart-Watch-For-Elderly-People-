@@ -162,10 +162,16 @@ ThemeData careWatchTheme(Brightness brightness) {
     textTheme: text,
     extensions: [brightness == Brightness.light ? WarningColors.light : WarningColors.dark],
     cardTheme: CardThemeData(
-      color: scheme.surfaceContainerLow,
+      // Stitch cards: white (light) / surface container (dark) with a thin border.
+      color: brightness == Brightness.light
+          ? scheme.surfaceContainerLowest
+          : scheme.surfaceContainer,
       elevation: 0,
       margin: const EdgeInsets.only(bottom: CareWatchTokens.spaceSm),
-      shape: cardShape,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(CareWatchTokens.radiusCard),
+        side: BorderSide(color: scheme.outlineVariant),
+      ),
     ),
     appBarTheme: AppBarTheme(
       backgroundColor: scheme.surface,
@@ -217,7 +223,7 @@ ThemeData careWatchTheme(Brightness brightness) {
 }
 
 /// Meaning of a colour, so screens never hard-code red/green/amber.
-enum Tone { neutral, ok, warn, critical }
+enum Tone { neutral, ok, warn, critical, info }
 
 /// Background and foreground for a [Tone], from the current theme.
 ({Color bg, Color fg}) toneColors(BuildContext context, Tone tone) {
@@ -228,5 +234,6 @@ enum Tone { neutral, ok, warn, critical }
     Tone.ok => (bg: s.primaryContainer, fg: s.onPrimaryContainer),
     Tone.warn => (bg: w.warningContainer, fg: w.onWarningContainer),
     Tone.critical => (bg: s.errorContainer, fg: s.onErrorContainer),
+    Tone.info => (bg: s.tertiaryContainer, fg: s.onTertiaryContainer),
   };
 }

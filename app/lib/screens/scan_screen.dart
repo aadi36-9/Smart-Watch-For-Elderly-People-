@@ -3,6 +3,8 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:provider/provider.dart';
 
 import '../services/app_settings.dart';
+import '../theme/carewatch_theme.dart';
+import '../widgets/theme_picker.dart';
 
 /// Family scans the QR shown on the elder's phone.
 class ScanScreen extends StatefulWidget {
@@ -93,20 +95,50 @@ class _ScanScreenState extends State<ScanScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final c = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Scan the elder\'s QR code')),
-      body: Stack(
+      appBar: AppBar(title: const Text('Scan QR code'), actions: const [ThemeButton()]),
+      body: ListView(
+        padding: const EdgeInsets.all(CareWatchTokens.spaceLg),
         children: [
-          MobileScanner(onDetect: _onDetect),
-          if (_msg != null)
-            Positioned(
-              left: 16,
-              right: 16,
-              bottom: 32,
-              child: Card(
-                  child: Padding(
-                      padding: const EdgeInsets.all(12), child: Text(_msg!))),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(CareWatchTokens.spaceXl),
+              child: Column(children: [
+                Text("Scan the elder's QR code", style: t.headlineSmall),
+                const SizedBox(height: 4),
+                Text('On the elder\'s phone: Settings, then "Show pairing QR code".',
+                    style: t.bodyMedium?.copyWith(color: c.onSurfaceVariant),
+                    textAlign: TextAlign.center),
+                const SizedBox(height: CareWatchTokens.spaceLg),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(CareWatchTokens.radiusCard),
+                  child: SizedBox(
+                    width: 280,
+                    height: 280,
+                    child: Stack(fit: StackFit.expand, children: [
+                      MobileScanner(onDetect: _onDetect),
+                      Center(
+                        child: Container(
+                          width: 180,
+                          height: 180,
+                          decoration: BoxDecoration(
+                            border: Border.all(color: c.primary, width: 3),
+                            borderRadius: BorderRadius.circular(CareWatchTokens.radiusMd),
+                          ),
+                        ),
+                      ),
+                    ]),
+                  ),
+                ),
+                if (_msg != null) ...[
+                  const SizedBox(height: CareWatchTokens.spaceMd),
+                  Text(_msg!, style: t.bodyMedium?.copyWith(color: c.error), textAlign: TextAlign.center),
+                ],
+              ]),
             ),
+          ),
         ],
       ),
     );

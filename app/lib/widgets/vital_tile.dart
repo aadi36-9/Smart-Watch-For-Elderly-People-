@@ -1,3 +1,5 @@
+import 'dart:ui' show FontFeature;
+
 import 'package:flutter/material.dart';
 
 import '../theme/carewatch_theme.dart';
@@ -24,7 +26,7 @@ class TileRow extends StatelessWidget {
       );
 }
 
-/// Big reading with an icon: heart rate, SpO2, temperature, steps.
+/// Big reading (Stitch vitals tile): label left, coloured icon right, value below.
 class VitalTile extends StatelessWidget {
   const VitalTile({
     super.key,
@@ -32,40 +34,46 @@ class VitalTile extends StatelessWidget {
     required this.label,
     required this.value,
     this.unit,
-    this.tone = Tone.neutral,
+    this.iconColor,
   });
   final IconData icon;
   final String label, value;
   final String? unit; // hidden when there is no reading
-  final Tone tone;
+  final Color? iconColor;
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    final c = toneColors(context, tone);
+    final s = Theme.of(context).colorScheme;
     final noReading = value == '--';
     return Card(
       margin: EdgeInsets.zero,
-      color: c.bg,
       child: Padding(
         padding: const EdgeInsets.all(CareWatchTokens.spaceLg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Row(children: [
-              Icon(icon, color: c.fg, size: 22),
-              const SizedBox(width: CareWatchTokens.spaceSm),
-              Flexible(child: Text(label, style: t.labelLarge?.copyWith(color: c.fg))),
+              Expanded(
+                  child: Text(label,
+                      style: t.labelLarge?.copyWith(color: s.onSurfaceVariant))),
+              Icon(icon, color: iconColor ?? s.primary, size: 26),
             ]),
-            const SizedBox(height: CareWatchTokens.spaceSm),
+            const SizedBox(height: CareWatchTokens.spaceMd),
             Row(
               crossAxisAlignment: CrossAxisAlignment.baseline,
               textBaseline: TextBaseline.alphabetic,
               children: [
-                Text(value, style: t.headlineLarge?.copyWith(color: c.fg)),
+                Flexible(
+                  child: Text(value,
+                      style: t.displayLarge?.copyWith(
+                          color: s.onSurface,
+                          fontFeatures: const [FontFeature.tabularFigures()])),
+                ),
                 if (unit != null && !noReading) ...[
                   const SizedBox(width: 4),
-                  Text(unit!, style: t.bodyMedium?.copyWith(color: c.fg)),
+                  Text(unit!, style: t.bodyMedium?.copyWith(color: s.onSurfaceVariant)),
                 ],
               ],
             ),

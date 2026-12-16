@@ -6,17 +6,29 @@ import '../models/profile.dart';
 import '../services/app_settings.dart';
 import '../services/links.dart';
 import '../services/profile_service.dart';
+import 'emergency_view_screen.dart';
 import 'profile_screen.dart';
 
-/// Family side: the elder's profile (read only), my own name, other family.
-class FamilyProfileScreen extends StatefulWidget {
+/// Standalone page.
+class FamilyProfileScreen extends StatelessWidget {
   const FamilyProfileScreen({super.key});
 
   @override
-  State<FamilyProfileScreen> createState() => _FamilyProfileScreenState();
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('Profile')),
+        body: const FamilyProfileBody(),
+      );
 }
 
-class _FamilyProfileScreenState extends State<FamilyProfileScreen> {
+/// Family side: the elder's profile, medical ID, my own name, other family.
+class FamilyProfileBody extends StatefulWidget {
+  const FamilyProfileBody({super.key});
+
+  @override
+  State<FamilyProfileBody> createState() => _FamilyProfileBodyState();
+}
+
+class _FamilyProfileBodyState extends State<FamilyProfileBody> {
   late final TextEditingController _me;
 
   @override
@@ -46,9 +58,7 @@ class _FamilyProfileScreenState extends State<FamilyProfileScreen> {
   Widget build(BuildContext context) {
     final s = context.read<AppSettings>();
     final svc = ProfileService(s.familyCode);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Profile')),
-      body: ListView(
+    return ListView(
         padding: const EdgeInsets.all(16),
         children: [
           StreamBuilder<ElderProfile?>(
@@ -104,43 +114,9 @@ class _FamilyProfileScreenState extends State<FamilyProfileScreen> {
                   ),
                 );
               }
-              Widget row(String label, String value) => value.trim().isEmpty
-                  ? const SizedBox.shrink()
-                  : Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(label, style: Theme.of(context).textTheme.labelMedium),
-                          Text(value),
-                        ],
-                      ),
-                    );
-              return Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      row('Blood group', e.bloodGroup),
-                      row('Conditions', e.conditions),
-                      row('Allergies', e.allergies),
-                      row('Medications', e.medications),
-                      row('Notes', e.notes),
-                      for (final c in e.contacts.where((c) => !c.isEmpty))
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: Text(c.name.isEmpty ? c.phone : c.name),
-                          subtitle: Text(c.phone),
-                          trailing: IconButton(
-                            icon: const Icon(Icons.call),
-                            tooltip: 'Call',
-                            onPressed: () => dialNumber(c.phone),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
+              return StreamBuilder<ElderProfile?>(
+                stream: svc.watchProfile(),
+                builder: (context, ps) => EmergencyView(info: e, profile: ps.data),
               );
             },
           ),
@@ -162,7 +138,6 @@ class _FamilyProfileScreenState extends State<FamilyProfileScreen> {
           const SizedBox(height: 8),
           MemberList(stream: svc.watchMembers(), hideId: s.memberId),
         ],
-      ),
     );
   }
 }

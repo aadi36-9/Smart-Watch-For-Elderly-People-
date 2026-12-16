@@ -3,6 +3,9 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../services/links.dart';
+import '../theme/carewatch_theme.dart';
+import 'alert_tile.dart';
+import 'theme_picker.dart';
 
 const _tileUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const _userAgent = 'com.team.elderwatch.elder_watch';
@@ -11,8 +14,11 @@ const _userAgent = 'com.team.elderwatch.elder_watch';
 /// Inline card: pinch to zoom, two fingers to move, +/- buttons, fullscreen button.
 /// Fullscreen page: one-finger drag, pinch, double-tap, recenter, open in Google Maps.
 class LocationMap extends StatefulWidget {
-  const LocationMap({super.key, required this.lat, required this.lon});
+  const LocationMap({super.key, required this.lat, required this.lon, this.framed = true});
   final double lat, lon;
+
+  /// false when already inside a card.
+  final bool framed;
 
   @override
   State<LocationMap> createState() => _LocationMapState();
@@ -46,19 +52,10 @@ class _LocationMapState extends State<LocationMap> {
     } catch (_) {}
   }
 
-  void _openFullscreen() {
-    Navigator.of(context).push(MaterialPageRoute(
-      fullscreenDialog: true,
-      builder: (_) => FullscreenMapPage(lat: widget.lat, lon: widget.lon),
-    ));
-  }
-
   @override
   Widget build(BuildContext context) {
     final point = LatLng(widget.lat, widget.lon);
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: SizedBox(
+    final map = SizedBox(
         height: 220,
         child: Stack(
           children: [
@@ -91,11 +88,6 @@ class _LocationMapState extends State<LocationMap> {
               child: Column(
                 children: [
                   _MapButton(
-                      icon: Icons.fullscreen,
-                      tooltip: 'Full screen',
-                      onTap: _openFullscreen),
-                  const SizedBox(height: 6),
-                  _MapButton(
                       icon: Icons.add, tooltip: 'Zoom in', onTap: () => _zoomBy(1)),
                   const SizedBox(height: 6),
                   _MapButton(
@@ -108,14 +100,26 @@ class _LocationMapState extends State<LocationMap> {
             const _Attribution(),
           ],
         ),
-      ),
-    );
+      );
+    return widget.framed
+        ? Card(clipBehavior: Clip.antiAlias, child: map)
+        : map;
   }
 }
 
 class FullscreenMapPage extends StatefulWidget {
-  const FullscreenMapPage({super.key, required this.lat, required this.lon});
+  const FullscreenMapPage({
+    super.key,
+    required this.lat,
+    required this.lon,
+    this.updatedAt,
+    this.onEmergency,
+  });
   final double lat, lon;
+  final DateTime? updatedAt;
+
+  /// Elder side: opens the emergency info. Null on the family side.
+  final VoidCallback? onEmergency;
 
   @override
   State<FullscreenMapPage> createState() => _FullscreenMapPageState();
@@ -146,17 +150,12 @@ class _FullscreenMapPageState extends State<FullscreenMapPage> {
   @override
   Widget build(BuildContext context) {
     final point = LatLng(widget.lat, widget.lon);
+    final t = Theme.of(context).textTheme;
+    final s = Theme.of(context).colorScheme;
+    final updated = widget.updatedAt == null
+        ? 'Live'
+        : 'Updated ${timeAgo(widget.updatedAt!)}';
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Location'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.open_in_new),
-            tooltip: 'Open in Google Maps',
-            onPressed: () => openInMaps(widget.lat, widget.lon),
-          ),
-        ],
-      ),
       body: Stack(
         children: [
           FlutterMap(
@@ -172,27 +171,165 @@ class _FullscreenMapPageState extends State<FullscreenMapPage> {
               MarkerLayer(markers: [_pin(point)]),
             ],
           ),
+          // Floating top bar
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(CareWatchTokens.spaceLg),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Material(
+                    color: s.surfaceContainerLowest,
+                    elevation: 3,
+                    shape: StadiumBorder(side: BorderSide(color: s.outlineVariant)),
+                    child: InkWell(
+                      customBorder: const StadiumBorder(),
+                      onTap: () => Navigator.of(context).maybePop(),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: SizedBox(
+                          height: 48,
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            Icon(Icons.arrow_back, color: s.onSurface),
+                            const SizedBox(width: 4),
+                            Text('Back', style: t.labelLarge?.copyWith(color: s.onSurface)),
+                          ]),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Material(
+                    color: s.surfaceContainerLowest,
+                    elevation: 3,
+                    shape: CircleBorder(side: BorderSide(color: s.outlineVariant)),
+                    child: const ThemeButton(),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          // Zoom and recenter
           Positioned(
-            right: 12,
-            bottom: 36,
+            right: CareWatchTokens.spaceLg,
+            top: MediaQuery.of(context).size.height * 0.35,
             child: Column(
               children: [
-                _MapButton(
-                    icon: Icons.my_location,
-                    tooltip: 'Recenter',
-                    onTap: _recenter),
+                _MapButton(icon: Icons.add, tooltip: 'Zoom in', onTap: () => _zoomBy(1)),
                 const SizedBox(height: 8),
-                _MapButton(
-                    icon: Icons.add, tooltip: 'Zoom in', onTap: () => _zoomBy(1)),
+                _MapButton(icon: Icons.remove, tooltip: 'Zoom out', onTap: () => _zoomBy(-1)),
                 const SizedBox(height: 8),
-                _MapButton(
-                    icon: Icons.remove,
-                    tooltip: 'Zoom out',
-                    onTap: () => _zoomBy(-1)),
+                _MapButton(icon: Icons.my_location, tooltip: 'Recenter', onTap: _recenter),
               ],
             ),
           ),
-          const _Attribution(),
+          // Bottom location card
+          Positioned(
+            left: CareWatchTokens.spaceLg,
+            right: CareWatchTokens.spaceLg,
+            bottom: CareWatchTokens.spaceLg,
+            child: SafeArea(
+              child: Card(
+                margin: EdgeInsets.zero,
+                elevation: 4,
+                child: Padding(
+                  padding: const EdgeInsets.all(CareWatchTokens.spaceLg),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(children: [
+                        Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text('Current location', style: t.titleLarge),
+                            Text(
+                                '${widget.lat.toStringAsFixed(4)}, ${widget.lon.toStringAsFixed(4)}',
+                                style: careWatchMono(t.bodyMedium)),
+                            const SizedBox(height: 4),
+                            Text('$updated · © OpenStreetMap contributors',
+                                style: t.bodyMedium?.copyWith(color: s.onSurfaceVariant)),
+                          ]),
+                        ),
+                        Icon(Icons.location_on, color: s.error, size: 28),
+                      ]),
+                      const SizedBox(height: CareWatchTokens.spaceMd),
+                      Row(children: [
+                        Expanded(
+                          child: FilledButton.icon(
+                            onPressed: () => openInMaps(widget.lat, widget.lon),
+                            icon: const Icon(Icons.open_in_new),
+                            label: const Text('Google Maps'),
+                          ),
+                        ),
+                        if (widget.onEmergency != null) ...[
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: FilledButton.tonalIcon(
+                              onPressed: widget.onEmergency,
+                              icon: const Icon(Icons.medical_services),
+                              label: const Text('Emergency'),
+                            ),
+                          ),
+                        ],
+                      ]),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Stitch location card: place header, small map with zoom, full-screen button.
+class LocationCard extends StatelessWidget {
+  const LocationCard({
+    super.key,
+    required this.lat,
+    required this.lon,
+    this.updatedAt,
+    this.onEmergency,
+  });
+  final double lat, lon;
+  final DateTime? updatedAt;
+  final VoidCallback? onEmergency;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final s = Theme.of(context).colorScheme;
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(CareWatchTokens.spaceLg),
+            child: Row(children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Current location', style: t.titleMedium),
+                  Text('${lat.toStringAsFixed(4)}, ${lon.toStringAsFixed(4)}',
+                      style: careWatchMono(t.bodyMedium?.copyWith(color: s.onSurfaceVariant))),
+                ]),
+              ),
+              Icon(Icons.location_on, color: s.error, size: 28),
+            ]),
+          ),
+          LocationMap(lat: lat, lon: lon, framed: false),
+          Padding(
+            padding: const EdgeInsets.all(CareWatchTokens.spaceLg),
+            child: FilledButton.tonalIcon(
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => FullscreenMapPage(
+                    lat: lat, lon: lon, updatedAt: updatedAt, onEmergency: onEmergency),
+              )),
+              icon: const Icon(Icons.fullscreen),
+              label: const Text('Open full-screen map'),
+            ),
+          ),
         ],
       ),
     );

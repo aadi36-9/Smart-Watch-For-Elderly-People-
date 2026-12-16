@@ -289,3 +289,32 @@ Confidence tags: **[Certain]** hard fact, **[Likely]** strong inference, **[Gues
 - **Fall banner:** shown at the top on both screens for a fall flag or a recent fall alert (2 min elder, 10 min family).
 - **Behaviour unchanged:** No data, pairing, rules or Firestore changes. Same screens reached the same way.
 - **Status:** Written without compiling. On branch `carewatch-theme`.
+
+## D35. UI follows the Stitch screens (7 HTML files)
+- **What AP supplied:** Stitch exports for Role picker, Elder home, Family home, Emergency info, Full-screen map, QR pairing, Alert history. [Certain] These replace my earlier guessed layouts (D34). The screens in the app now follow them.
+- **Matched:** role picker cards; elder home order (connection banner, red fall banner with "Call help" and "I'm okay", prominent Emergency info card, 2x2 vitals with coloured icons, location card with map and "Open full-screen map", settings list); family home (name and worn badge, last-updated and batteries, vitals, heart-rate chart with range and latest value, recent alerts with View all, location card, bottom bar); emergency info read view (blood group card, allergy chips, medicine list, contacts with Call); full-screen map (floating Back and theme buttons, zoom and recenter, bottom location card); QR pairing; alert history with All / Critical / Warning filters.
+- **Deliberately different:**
+  - Backup 6-digit pairing code: [Certain] rejected. The real token is 128 bits. A 6-digit code has 1 million values and could be guessed. Not added.
+  - Street address ("1420 Oakwood Ave"): not added. [Certain] It needs reverse geocoding (a network service with usage limits). The card shows coordinates.
+  - "Family will be notified in 20 seconds": [Certain] the app alerts family immediately. The banner says "Family has been alerted."
+  - Alert history shows only the last hour. [Certain] The database overwrites old alerts (D15). Days of history would need a bigger database.
+  - Family bottom bar has four tabs (Overview, Alerts, Medicines, Profile) instead of three. The design's "Pair watch" tab has no use after joining.
+  - Theme button offers Phone / Light / Dark, not just a toggle.
+  - Pairing QR lives in the elder's Settings. "Switch to Family mode" asks first, because it returns the phone to the first screen.
+  - Footer claim "WCAG AA, 48dp targets" on the role picker was dropped. [Likely] The tokens aim for it but nobody measured the app.
+  - Emergency info "medicines" stays a free-text list for paramedics. It is separate from the reminders below.
+
+## D36. Medicine reminders (elder and family can both see and edit)
+- **Chosen:** A list of medicines, each with a name, dose, note, and daily times. Stored in Firestore `rooms/<token>/meds/main` (one document, overwritten) and cached on the phone. Elder and family phones show the same list. Both can add, edit or delete.
+- **Who rings:** [Certain] Only the elder phone. It schedules a local notification for every dose in the next 14 days and re-plans every 6 hours and whenever the list changes. Works with no internet once the phone has the list.
+- **Why local notifications, not push:** free, no server, works offline. Same cost rule as the rest of the app.
+- **Limits:**
+  - [Certain] Inexact alarms: Android may deliver a reminder a few minutes late in battery saver. Exact alarms need a special permission.
+  - [Likely] Daily times only. No "weekdays only", no pause. A next step if needed.
+  - [Certain] No "taken / missed" tracking, and family is not alerted about a missed dose. That needs a tap-to-confirm on the elder phone and a missed-dose rule. Not built.
+  - [Certain] After a phone reboot, Android restores the pending reminders (boot receiver added). The next app launch re-plans them anyway.
+- **Rules:** collection `meds` and key `items` added. Rules must be republished.
+- **Health data note:** [Likely] A medicine list is health data. It is on the same footing as D30: anyone with the pairing token can read it.
+- **Android changes:** `RECEIVE_BOOT_COMPLETED` permission and two receivers in `AndroidManifest.xml` (needed for scheduled notifications). `timezone` added as an explicit dependency (already used by the notification plugin).
+- **Package check:** `zonedSchedule` arguments follow `flutter_local_notifications` 17.x. If the build rejects `uiLocalNotificationDateInterpretation` or `androidScheduleMode`, adjust for the installed version.
+- **Status (D35-D36):** Written without compiling. On branch `stitch-ui-meds` (built on `carewatch-theme`).

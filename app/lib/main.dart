@@ -15,6 +15,7 @@ import 'services/app_settings.dart';
 import 'services/cloud_sink.dart';
 import 'services/composite_cloud_sink.dart';
 import 'services/family_service.dart';
+import 'services/medication_service.dart';
 import 'services/firestore_cloud_sink.dart';
 import 'services/notification_service.dart';
 import 'services/onesignal_cloud_sink.dart';
@@ -74,8 +75,13 @@ class _ElderRoot extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final token = context.watch<AppSettings>().familyCode;
-    return ChangeNotifierProvider(
+    return MultiProvider(
       key: ValueKey(token), // new token -> fresh service and sinks
+      providers: [
+        ChangeNotifierProvider<MedicationService>(
+          create: (ctx) => MedicationService(token, ctx.read<NotificationService>(), ring: true)..start(),
+        ),
+        ChangeNotifierProvider<WatchService>(
       create: (ctx) {
         final sinks = <CloudSink>[
           if (AppConfig.pushConfigured)
@@ -99,6 +105,8 @@ class _ElderRoot extends StatelessWidget {
             sinks.isEmpty ? NoopCloudSink() : CompositeCloudSink(sinks);
         return WatchService(ctx.read<NotificationService>(), sink)..start();
       },
+        ),
+      ],
       child: const HomeScreen(),
     );
   }
@@ -113,7 +121,14 @@ class _FamilyRoot extends StatelessWidget {
     if (context.watch<AppSettings>().familyName.trim().length < 2) {
       return const NameGateScreen();
     }
-    return ChangeNotifierProvider(
+    final s0 = context.read<AppSettings>();
+    return MultiProvider(
+      key: ValueKey(s0.familyCode),
+      providers: [
+        ChangeNotifierProvider<MedicationService>(
+          create: (ctx) => MedicationService(s0.familyCode, ctx.read<NotificationService>(), ring: false)..start(),
+        ),
+        ChangeNotifierProvider<FamilyService>(
       create: (ctx) {
         final s = ctx.read<AppSettings>();
         // Announce this phone to the elder (name may be empty until set).
@@ -121,6 +136,8 @@ class _FamilyRoot extends StatelessWidget {
             .registerMember(s.memberId, s.familyName.trim());
         return FamilyService()..start(s.familyCode);
       },
+        ),
+      ],
       child: const FamilyScreen(),
     );
   }
