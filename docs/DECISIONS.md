@@ -244,3 +244,29 @@ Confidence tags: **[Certain]** hard fact, **[Likely]** strong inference, **[Gues
 - **Rules change:** collections `profile` and `members` added; `members` can be listed; keys `name`, `age`, `phone` added. [Certain] Rules must be republished.
 - **Privacy note:** [Likely] Name, age and phone on a third-party database are personal data under India's DPDP Act. Fine for a prototype with consent from the elder (the screen states what is shared). A product needs a privacy policy and a consent record.
 - **Status:** Written without compiling. On branch `profile-family` (built on `packet-v2`).
+
+## D29. Demo mode: kept in the code, switched off for real-hardware builds
+- **Chosen:** A build flag `DEMO_ENABLED` (default `true` while hardware is not ready). When the team's hardware works, build with `--dart-define=DEMO_ENABLED=false`. The demo buttons then disappear and `startDemo()` does nothing. The app shows only real watch data.
+- **Why a flag, not deleting the code:** [Certain] AP wants the demo kept for debugging later. A build flag keeps it one switch away and cannot leave fake data in a release by accident, as long as the release command includes the flag.
+- **Risk:** [Certain] Forgetting the flag ships a demo button. The release command in the README must include it.
+- **Release command (hardware ready):** add `--dart-define=DEMO_ENABLED=false` to the `flutter build apk` line.
+
+## D30. Medical information shared with paired family (reverses D22's "local only")
+- **Chosen:** Emergency information (blood group, conditions, allergies, medications, notes, contacts) is saved on the phone and also written to Firestore `rooms/<token>/medical/main`. Paired family sees it on their Profile page, with call buttons.
+- **Why changed:** AP decided family must see it. [Certain] This is AP's requirement, not a technical need.
+- **Risks, stated plainly:** [Certain] Anyone who holds the pairing token can read it. The QR code is the only lock. Health data is sensitive personal data under India's DPDP Act. [Likely] Acceptable for a college prototype with the elder's consent. A product needs consent records, a privacy policy and real accounts.
+- **Consent:** The emergency screen now says the data is shared with paired family.
+- **Limit:** The elder cannot hide it per person. "New code (unpair all)" is the only revoke (D28).
+- **Rules:** collection `medical` and its field names added. Rules must be republished.
+
+## D31. Family must enter a name to connect
+- **Chosen:** After scanning the QR, a dialog asks for a name (at least 2 letters). Cancel means not connected. A phone that has no name (older install) sees a name screen and does not connect or register until it has one.
+- **Server check:** the rules reject a `members` write with a name shorter than 2 characters.
+- **Honest limit:** [Certain] This does not stop reading data. Anyone with the token can still read Firestore directly, because there are no accounts. The name gate is a rule of the app, not a security lock. Say this in the viva.
+
+## D32. Battery levels shared with family
+- **Phone battery:** read with `battery_plus` (cached 60 s) and added to the live document as `phoneBattery`. Shown to family as "Elder phone battery" and to the elder as "Phone battery". [Certain] No permission needed on Android.
+- **Watch battery:** the packet field exists (`battery`, 255 = unknown). [Certain] The firmware sends 255 because no fuel gauge or battery divider is in the parts list. The tile shows `--` until hardware teammates wire the battery voltage to an ADC pin (voltage divider) and report a percentage. [Likely] A rough percentage from voltage is good enough for a prototype.
+- **Not done:** low-battery alerts. [Guessing] A good next step: alert family below 15%.
+- **Package version:** `battery_plus ^6.0.0` is unverified. If `pub get` rejects it, adjust.
+- **Status (D28-D32):** Written without compiling. On branch `medical-battery-name` (built on `profile-family`).

@@ -57,6 +57,7 @@ class FamilyService extends ChangeNotifier {
         battery: d['battery'] as int?,
         seq: 0,
         steps: d['steps'] as int?,
+        phoneBattery: d['phoneBattery'] as int?,
         receivedAt: DateTime.fromMillisecondsSinceEpoch((d['at'] ?? 0) as int),
       );
       joined = true;

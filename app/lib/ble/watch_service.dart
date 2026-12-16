@@ -6,6 +6,7 @@ import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../models/vitals.dart';
+import '../services/app_config.dart';
 import '../services/cloud_sink.dart';
 import '../services/keepalive_service.dart';
 import '../services/notification_service.dart';
@@ -185,6 +186,7 @@ class WatchService extends ChangeNotifier {
   bool get demo => _demoTimer != null;
 
   void startDemo() {
+    if (!AppConfig.demoEnabled) return; // D29: demo switched off for real-hardware builds
     _demoTimer?.cancel();
     _lostTimer?.cancel();
     link = LinkState.connected;

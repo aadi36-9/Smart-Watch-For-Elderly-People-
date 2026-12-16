@@ -24,12 +24,71 @@ class _ScanScreenState extends State<ScanScreen> {
       final token = AppSettings.parsePairUri(raw);
       if (token != null) {
         _done = true;
-        context.read<AppSettings>().chooseFamily(token);
-        Navigator.of(context).maybePop();
+        _askNameThenJoin(token);
         return;
       }
       setState(() => _msg = 'That is not an ElderWatch code.');
     }
+  }
+
+  /// Joining needs a name (D31). Cancel = go back to scanning, nothing is joined.
+  Future<void> _askNameThenJoin(String token) async {
+    final settings = context.read<AppSettings>();
+    final ctrl = TextEditingController(text: settings.familyName);
+    final name = await showDialog<String>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) {
+        String? err;
+        return StatefulBuilder(
+          builder: (ctx, setD) => AlertDialog(
+            title: const Text('Your name'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text('The elder and other family will see this name. It is required to connect.'),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: ctrl,
+                  autofocus: true,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: InputDecoration(
+                      labelText: 'Name', errorText: err, border: const OutlineInputBorder()),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                  onPressed: () => Navigator.of(ctx).pop(),
+                  child: const Text('Cancel')),
+              FilledButton(
+                onPressed: () {
+                  final v = ctrl.text.trim();
+                  if (v.length < 2) {
+                    setD(() => err = 'Enter at least 2 letters');
+                    return;
+                  }
+                  Navigator.of(ctx).pop(v);
+                },
+                child: const Text('Connect'),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+    ctrl.dispose();
+    if (!mounted) return;
+    if (name == null) {
+      setState(() {
+        _done = false;
+        _msg = 'Not connected. A name is needed to join.';
+      });
+      return;
+    }
+    await settings.saveFamilyName(name);
+    await settings.chooseFamily(token);
+    if (mounted) Navigator.of(context).maybePop();
   }
 
   @override

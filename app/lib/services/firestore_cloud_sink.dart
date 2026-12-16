@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 
 import '../models/vitals.dart';
 import 'cloud_sink.dart';
+import 'phone_battery.dart';
 
 /// Live vitals for family, in a database that never grows (docs/DECISIONS.md D15).
 ///
@@ -34,6 +35,7 @@ class FirestoreCloudSink implements CloudSink {
     _inFlight = true;
     try {
       final ms = now.millisecondsSinceEpoch;
+      final phoneBatt = await PhoneBattery.read();
       await _root.collection('live').doc('latest').set({
         'hr': v.heartRate,
         'spo2': v.spo2,
@@ -45,6 +47,7 @@ class FirestoreCloudSink implements CloudSink {
         'fall': v.fallActive,
         'battery': v.battery,
         'steps': v.steps,
+        'phoneBattery': phoneBatt,
         'at': ms,
       });
       final minute = ms ~/ 60000;

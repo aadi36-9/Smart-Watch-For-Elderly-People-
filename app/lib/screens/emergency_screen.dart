@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../models/emergency_info.dart';
 import '../services/app_settings.dart';
 import '../services/links.dart';
+import '../services/profile_service.dart';
 
 /// Edit and view the elder's medical ID and emergency contacts.
 class EmergencyScreen extends StatefulWidget {
@@ -56,7 +57,9 @@ class _EmergencyScreenState extends State<EmergencyScreen> {
             EmergencyContact(_cName[i].text.trim(), _cPhone[i].text.trim()),
       ],
     );
-    await context.read<AppSettings>().saveEmergency(info);
+    final settings = context.read<AppSettings>();
+    await settings.saveEmergency(info);
+    await ProfileService(settings.familyCode).pushMedical(info);
     if (!mounted) return;
     ScaffoldMessenger.of(context)
         .showSnackBar(const SnackBar(content: Text('Emergency info saved')));
@@ -81,7 +84,7 @@ class _EmergencyScreenState extends State<EmergencyScreen> {
         padding: const EdgeInsets.all(16),
         children: [
           const Text(
-              'Kept on this phone only. Use it for a medical ID and people to call in an emergency.'),
+              'Saved on this phone and shared with the family members you paired. Nobody else is meant to see it. Use it for a medical ID and people to call in an emergency.'),
           const SizedBox(height: 16),
           _field(_name, 'Full name'),
           _field(_blood, 'Blood group'),

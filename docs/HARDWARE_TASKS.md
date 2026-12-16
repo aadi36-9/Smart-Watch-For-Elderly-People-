@@ -68,3 +68,8 @@ Add these to the prompt above before sending it (details and reasons: DECISIONS 
   - There is no display in the parts list. Add an I2C OLED (for example SSD1306, address 0x3C).
 - Any new field in the vitals packet needs packet version 2. Update docs/BLE_PROTOCOL.md and tell the app owner before changing firmware.
 - Run an I2C scan first. Write down every address and confirm no clashes.
+
+## Watch battery level (new)
+- Wire the battery voltage to an ESP32 ADC pin through a 2 x 100 kΩ voltage divider.
+- Send a percentage (0-100) in the `battery` byte of the vitals packet. 255 means unknown (current firmware).
+- Rough mapping is fine: 4.2 V = 100 %, 3.3 V = 0 %.

@@ -4,8 +4,10 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../ble/watch_service.dart';
 import '../models/vitals.dart';
+import '../services/app_config.dart';
 import '../services/app_settings.dart';
 import '../services/links.dart';
+import '../services/phone_battery.dart';
 import '../widgets/location_map.dart';
 import 'emergency_screen.dart';
 import 'profile_screen.dart';
@@ -82,6 +84,16 @@ class HomeScreen extends StatelessWidget {
             right: _Tile('Steps', v?.steps == null ? '--' : '${v!.steps}'),
           ),
           const SizedBox(height: 12),
+          FutureBuilder<int?>(
+            future: PhoneBattery.read(),
+            builder: (context, snap) => _TileRow(
+              left: _Tile('Watch battery',
+                  v?.battery == null ? '--' : '${v!.battery} %'),
+              right: _Tile('Phone battery',
+                  snap.data == null ? '--' : '${snap.data} %'),
+            ),
+          ),
+          const SizedBox(height: 12),
           _TileRow(
             left: _Tile('Worn', v == null ? '--' : (v.worn ? 'Yes' : 'No')),
             right: v?.gpsFix == true
@@ -102,12 +114,13 @@ class HomeScreen extends StatelessWidget {
             icon: const Icon(Icons.vibration),
             label: const Text('Buzz watch (test)'),
           ),
+          if (AppConfig.demoEnabled)
           OutlinedButton.icon(
             onPressed: w.demo ? w.stopDemo : w.startDemo,
             icon: Icon(w.demo ? Icons.stop : Icons.science),
             label: Text(w.demo ? 'Stop demo' : 'Demo mode (no watch needed)'),
           ),
-          if (w.demo)
+          if (AppConfig.demoEnabled && w.demo)
             OutlinedButton.icon(
               onPressed: () => w.simulateAlert(AlertType.fall),
               icon: const Icon(Icons.personal_injury),

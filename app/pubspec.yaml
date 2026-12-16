@@ -23,6 +23,7 @@ dependencies:
   url_launcher: ^6.3.0
   flutter_map: ^7.0.2
   latlong2: ^0.9.1
+  battery_plus: ^6.0.0
 
 dev_dependencies:
   flutter_test:

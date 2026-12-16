@@ -1,6 +1,9 @@
+import 'dart:convert';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
+import '../models/emergency_info.dart';
 import '../models/profile.dart';
 import 'app_config.dart';
 
@@ -34,6 +37,28 @@ class ProfileService {
     return _root.collection('profile').doc('main').snapshots().map((s) {
       final d = s.data();
       return d == null ? null : ElderProfile.fromMap(d);
+    });
+  }
+
+  /// Medical ID, shared with paired family only (D30). One doc, overwritten.
+  Future<void> pushMedical(EmergencyInfo e) async {
+    if (!AppConfig.firebaseReady) return;
+    try {
+      await _root.collection('medical').doc('main').set({
+        ...e.toJson(),
+        'at': DateTime.now().millisecondsSinceEpoch,
+      });
+    } catch (e2) {
+      debugPrint('Medical write failed: $e2');
+    }
+  }
+
+  Stream<EmergencyInfo?> watchMedical() {
+    if (!AppConfig.firebaseReady) return const Stream.empty();
+    return _root.collection('medical').doc('main').snapshots().map((s) {
+      final d = s.data();
+      if (d == null) return null;
+      return EmergencyInfo.decode(jsonEncode(d));
     });
   }
 

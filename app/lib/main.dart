@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import 'ble/watch_service.dart';
 import 'screens/family_screen.dart';
 import 'screens/home_screen.dart';
+import 'screens/name_gate_screen.dart';
 import 'screens/role_screen.dart';
 import 'services/app_config.dart';
 import 'services/app_settings.dart';
@@ -87,6 +88,10 @@ class _ElderRoot extends StatelessWidget {
         if (AppConfig.firebaseReady && !profile.isEmpty) {
           ProfileService(token).pushProfile(profile);
         }
+        final med = ctx.read<AppSettings>().emergency;
+        if (AppConfig.firebaseReady && !med.isEmpty) {
+          ProfileService(token).pushMedical(med);
+        }
         final CloudSink sink =
             sinks.isEmpty ? NoopCloudSink() : CompositeCloudSink(sinks);
         return WatchService(ctx.read<NotificationService>(), sink)..start();
@@ -101,12 +106,16 @@ class _FamilyRoot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // No name, no connection (D31).
+    if (context.watch<AppSettings>().familyName.trim().length < 2) {
+      return const NameGateScreen();
+    }
     return ChangeNotifierProvider(
       create: (ctx) {
         final s = ctx.read<AppSettings>();
         // Announce this phone to the elder (name may be empty until set).
         ProfileService(s.familyCode)
-            .registerMember(s.memberId, s.familyName.trim().isEmpty ? 'Family member' : s.familyName.trim());
+            .registerMember(s.memberId, s.familyName.trim());
         return FamilyService()..start(s.familyCode);
       },
       child: const FamilyScreen(),

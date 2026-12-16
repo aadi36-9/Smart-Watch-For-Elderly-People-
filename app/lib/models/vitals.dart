@@ -13,6 +13,7 @@ class Vitals {
   final int? battery; // null = unknown
   final int seq;
   final int? steps; // null = old watch firmware (v1 packet)
+  final int? phoneBattery; // elder phone, % (from Firestore, family side)
   final DateTime receivedAt;
 
   Vitals({
@@ -27,6 +28,7 @@ class Vitals {
     required this.battery,
     required this.seq,
     this.steps,
+    this.phoneBattery,
     required this.receivedAt,
   });
 

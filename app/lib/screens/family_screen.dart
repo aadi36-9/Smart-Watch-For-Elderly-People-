@@ -97,6 +97,13 @@ class _FamilyScreenState extends State<FamilyScreen> {
             ),
             const SizedBox(height: 12),
             _TileRow(
+              left: _Tile('Watch battery',
+                  v.battery == null ? '--' : '${v.battery} %'),
+              right: _Tile('Elder phone battery',
+                  v.phoneBattery == null ? '--' : '${v.phoneBattery} %'),
+            ),
+            const SizedBox(height: 12),
+            _TileRow(
               left: _Tile('Watch worn', v.worn ? 'Yes' : 'No'),
               right: v.gpsFix
                   ? _Tile(

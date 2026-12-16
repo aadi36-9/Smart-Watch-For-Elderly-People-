@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../models/emergency_info.dart';
 import '../models/profile.dart';
 import '../services/app_settings.dart';
 import '../services/links.dart';
@@ -82,6 +83,61 @@ class _FamilyProfileScreenState extends State<FamilyProfileScreen> {
                           label: Text(p.phone),
                         ),
                       ],
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: 16),
+          Text('Medical information', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 8),
+          StreamBuilder<EmergencyInfo?>(
+            stream: svc.watchMedical(),
+            builder: (context, snap) {
+              final e = snap.data;
+              if (e == null || e.isEmpty) {
+                return const Card(
+                  child: ListTile(
+                    leading: Icon(Icons.info_outline),
+                    title: Text('Elder has not added medical information yet'),
+                  ),
+                );
+              }
+              Widget row(String label, String value) => value.trim().isEmpty
+                  ? const SizedBox.shrink()
+                  : Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(label, style: Theme.of(context).textTheme.labelMedium),
+                          Text(value),
+                        ],
+                      ),
+                    );
+              return Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      row('Blood group', e.bloodGroup),
+                      row('Conditions', e.conditions),
+                      row('Allergies', e.allergies),
+                      row('Medications', e.medications),
+                      row('Notes', e.notes),
+                      for (final c in e.contacts.where((c) => !c.isEmpty))
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(c.name.isEmpty ? c.phone : c.name),
+                          subtitle: Text(c.phone),
+                          trailing: IconButton(
+                            icon: const Icon(Icons.call),
+                            tooltip: 'Call',
+                            onPressed: () => dialNumber(c.phone),
+                          ),
+                        ),
                     ],
                   ),
                 ),
