@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/emergency_info.dart';
+import '../models/profile.dart';
 
 enum AppRole { none, elder, family }
 
@@ -16,7 +17,10 @@ class AppSettings extends ChangeNotifier {
           orElse: () => AppRole.none,
         ),
         familyCode = _prefs.getString('familyCode') ?? '',
-        emergency = EmergencyInfo.decode(_prefs.getString('emergency'));
+        emergency = EmergencyInfo.decode(_prefs.getString('emergency')),
+        profile = ElderProfile.decode(_prefs.getString('profile')),
+        familyName = _prefs.getString('familyName') ?? '',
+        memberId = _prefs.getString('memberId') ?? _newMemberId(_prefs);
 
   final SharedPreferences _prefs;
   AppRole role;
@@ -26,6 +30,20 @@ class AppSettings extends ChangeNotifier {
 
   /// Medical ID and contacts. Stored on this phone only (D22).
   EmergencyInfo emergency;
+
+  /// Elder's identity (name, age, phone). Shared with paired family (D28).
+  ElderProfile profile;
+
+  /// Family phone: the name shown to the elder, and a random id for this phone.
+  String familyName;
+  final String memberId;
+
+  static String _newMemberId(SharedPreferences prefs) {
+    final r = Random.secure();
+    final id = List.generate(8, (_) => r.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
+    prefs.setString('memberId', id);
+    return id;
+  }
 
   static Future<AppSettings> load() async =>
       AppSettings._(await SharedPreferences.getInstance());
@@ -63,6 +81,18 @@ class AppSettings extends ChangeNotifier {
   Future<void> saveEmergency(EmergencyInfo info) async {
     emergency = info;
     await _prefs.setString('emergency', info.encode());
+    notifyListeners();
+  }
+
+  Future<void> saveProfile(ElderProfile p) async {
+    profile = p;
+    await _prefs.setString('profile', p.encode());
+    notifyListeners();
+  }
+
+  Future<void> saveFamilyName(String name) async {
+    familyName = name;
+    await _prefs.setString('familyName', name);
     notifyListeners();
   }
 

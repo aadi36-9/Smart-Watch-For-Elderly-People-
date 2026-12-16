@@ -232,3 +232,15 @@ Confidence tags: **[Certain]** hard fact, **[Likely]** strong inference, **[Gues
 - **Cloud:** `steps` added to the live document and to `firestore.rules` allowed keys. [Certain] Rules must be republished or family writes of the live doc will be rejected. Steps are fitness data, low sensitivity.
 - **Demo mode:** now sends fake SpO2 (about 96%) and rising steps so the new tiles can be tested without hardware.
 - **Status:** Written without compiling. On branch `packet-v2` (built on `osm-map-interactive`).
+
+## D28. Elder profile and connected-family list
+- **Chosen:** (1) Elder profile = name, age, optional phone, initials avatar. Saved on the elder phone and published to Firestore `rooms/<token>/profile/main` so paired family sees it. (2) Each family phone registers itself at `rooms/<token>/members/<id>` with a name and a "last seen" time. The elder and the other family phones list them.
+- **Medical data is still NOT shared (D22 holds).** Name, age and phone are low sensitivity and family needs them. Blood group, conditions, medicines stay on the elder phone. [Certain] The profile screen says so.
+- **Why no photo:** [Certain] A photo needs Firebase Storage. That is a paid-plan risk and more personal data. Initials avatar instead.
+- **Why a random member id:** [Certain] There are no accounts. Each phone makes an 8-byte random id once. It is not a login. [Likely] Anyone with the pairing QR can register as a member, so the list shows who joined with the code, not who is verified. Say this in the viva.
+- **"Last seen":** updated each time the family app opens. Not a live presence indicator. [Certain] No background loop, so no extra Firestore writes.
+- **Removing one person:** [Certain] Not supported. D15 forbids client deletes. The only way is "New code (unpair all)". The screen says so. [Guessing] A per-person kick needs a server or per-person tokens.
+- **After "New code":** the app republishes the profile under the new token on start, so family who rescan still see it.
+- **Rules change:** collections `profile` and `members` added; `members` can be listed; keys `name`, `age`, `phone` added. [Certain] Rules must be republished.
+- **Privacy note:** [Likely] Name, age and phone on a third-party database are personal data under India's DPDP Act. Fine for a prototype with consent from the elder (the screen states what is shared). A product needs a privacy policy and a consent record.
+- **Status:** Written without compiling. On branch `profile-family` (built on `packet-v2`).

@@ -16,6 +16,7 @@ import 'services/family_service.dart';
 import 'services/firestore_cloud_sink.dart';
 import 'services/notification_service.dart';
 import 'services/onesignal_cloud_sink.dart';
+import 'services/profile_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -80,6 +81,12 @@ class _ElderRoot extends StatelessWidget {
                 familyCode: token),
           if (AppConfig.firebaseReady) FirestoreCloudSink(token),
         ];
+        // Re-publish the profile whenever the token is new (first run, or after
+        // "New code"), so family always sees it. Fire and forget.
+        final profile = ctx.read<AppSettings>().profile;
+        if (AppConfig.firebaseReady && !profile.isEmpty) {
+          ProfileService(token).pushProfile(profile);
+        }
         final CloudSink sink =
             sinks.isEmpty ? NoopCloudSink() : CompositeCloudSink(sinks);
         return WatchService(ctx.read<NotificationService>(), sink)..start();
@@ -95,8 +102,13 @@ class _FamilyRoot extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
-      create: (ctx) =>
-          FamilyService()..start(ctx.read<AppSettings>().familyCode),
+      create: (ctx) {
+        final s = ctx.read<AppSettings>();
+        // Announce this phone to the elder (name may be empty until set).
+        ProfileService(s.familyCode)
+            .registerMember(s.memberId, s.familyName.trim().isEmpty ? 'Family member' : s.familyName.trim());
+        return FamilyService()..start(s.familyCode);
+      },
       child: const FamilyScreen(),
     );
   }

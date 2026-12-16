@@ -8,6 +8,7 @@ import '../services/app_settings.dart';
 import '../services/links.dart';
 import '../widgets/location_map.dart';
 import 'emergency_screen.dart';
+import 'profile_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -35,6 +36,17 @@ class HomeScreen extends StatelessWidget {
               ),
             ),
           _StatusCard(link: w.link),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.account_circle),
+              title: Text(context.watch<AppSettings>().profile.isEmpty
+                  ? 'My profile'
+                  : context.watch<AppSettings>().profile.name),
+              subtitle: const Text('Profile and connected family'),
+              onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => const ElderProfileScreen())),
+            ),
+          ),
           Card(
             child: ListTile(
               leading: const Icon(Icons.qr_code_2),

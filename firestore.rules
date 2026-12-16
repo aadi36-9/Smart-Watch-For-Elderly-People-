@@ -7,12 +7,13 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     match /rooms/{token}/{col}/{docId} {
-      allow get: if col in ['live', 'hist', 'alerts'];
-      allow list: if col in ['hist', 'alerts'];
-      allow create, update: if col in ['live', 'hist', 'alerts']
+      allow get: if col in ['live', 'hist', 'alerts', 'profile', 'members'];
+      allow list: if col in ['hist', 'alerts', 'members'];
+      allow create, update: if col in ['live', 'hist', 'alerts', 'profile', 'members']
         && request.resource.data.keys().hasOnly(
              ['hr', 'spo2', 'tempC', 'lat', 'lon', 'worn', 'gpsFix',
-              'fall', 'battery', 'steps', 'at', 'type', 'value']);
+              'fall', 'battery', 'steps', 'at', 'type', 'value',
+              'name', 'age', 'phone']);
       allow delete: if false;
     }
   }

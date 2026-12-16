@@ -7,6 +7,9 @@ import '../services/app_settings.dart';
 import '../services/links.dart';
 import '../widgets/location_map.dart';
 import '../services/family_service.dart';
+import '../models/profile.dart';
+import '../services/profile_service.dart';
+import 'family_profile_screen.dart';
 
 class FamilyScreen extends StatefulWidget {
   const FamilyScreen({super.key});
@@ -51,6 +54,22 @@ class _FamilyScreenState extends State<FamilyScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          StreamBuilder<ElderProfile?>(
+            stream: ProfileService(context.read<AppSettings>().familyCode).watchProfile(),
+            builder: (context, snap) {
+              final p = snap.data;
+              return Card(
+                child: ListTile(
+                  leading: CircleAvatar(child: Text(p?.initials ?? '?')),
+                  title: Text(p == null || p.name.isEmpty ? 'Elder (profile not set)' : p.name),
+                  subtitle: Text(p?.age == null ? 'Profile and family' : 'Age ${p!.age} · Profile and family'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                      builder: (_) => const FamilyProfileScreen())),
+                ),
+              );
+            },
+          ),
           Card(
             child: ListTile(
               leading: Icon(Icons.favorite, color: stale ? Colors.red : Colors.green),
