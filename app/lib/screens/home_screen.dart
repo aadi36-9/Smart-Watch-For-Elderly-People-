@@ -8,6 +8,7 @@ import '../services/app_config.dart';
 import '../services/app_settings.dart';
 import '../services/links.dart';
 import '../services/phone_battery.dart';
+import '../theme/carewatch_theme.dart';
 import '../widgets/location_map.dart';
 import 'emergency_screen.dart';
 import 'profile_screen.dart';
@@ -101,7 +102,8 @@ class HomeScreen extends StatelessWidget {
                     'Location',
                     '${v!.lat!.toStringAsFixed(4)}, ${v.lon!.toStringAsFixed(4)}',
                     onTap: () => openInMaps(v.lat!, v.lon!),
-                    hint: 'Tap to open in Maps')
+                    hint: 'Tap to open in Maps',
+                    mono: true)
                 : _Tile('Location', 'No GPS fix'),
           ),
           if (v?.gpsFix == true) ...[
@@ -182,12 +184,14 @@ class _StatusCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final warn = Theme.of(context).extension<WarningColors>()!.warning;
     final (label, color) = switch (link) {
-      LinkState.connected => ('Watch connected', Colors.green),
-      LinkState.scanning => ('Searching for watch…', Colors.orange),
-      LinkState.connecting => ('Connecting…', Colors.orange),
-      LinkState.lost => ('Watch out of range', Colors.red),
-      LinkState.idle => ('Not started', Colors.grey),
+      LinkState.connected => ('Watch connected', scheme.primary),
+      LinkState.scanning => ('Searching for watch…', warn),
+      LinkState.connecting => ('Connecting…', warn),
+      LinkState.lost => ('Watch out of range', scheme.error),
+      LinkState.idle => ('Not started', scheme.outline),
     };
     return Card(
       child: ListTile(
@@ -218,8 +222,9 @@ class _TileRow extends StatelessWidget {
 }
 
 class _Tile extends StatelessWidget {
-  const _Tile(this.label, this.value, {this.onTap, this.hint});
+  const _Tile(this.label, this.value, {this.onTap, this.hint, this.mono = false});
   final String label, value;
+  final bool mono;
   final VoidCallback? onTap;
   final String? hint;
 
@@ -238,7 +243,10 @@ class _Tile extends StatelessWidget {
             children: [
               Text(label, style: theme.textTheme.labelMedium),
               const SizedBox(height: 4),
-              Text(value, style: theme.textTheme.titleLarge),
+              Text(value,
+                  style: mono
+                      ? careWatchMono(theme.textTheme.titleMedium)
+                      : theme.textTheme.titleLarge),
               if (onTap != null && hint != null) ...[
                 const SizedBox(height: 4),
                 Text(hint!,

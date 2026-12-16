@@ -270,3 +270,12 @@ Confidence tags: **[Certain]** hard fact, **[Likely]** strong inference, **[Gues
 - **Not done:** low-battery alerts. [Guessing] A good next step: alert family below 15%.
 - **Package version:** `battery_plus ^6.0.0` is unverified. If `pub get` rejects it, adjust.
 - **Status (D28-D32):** Written without compiling. On branch `medical-battery-name` (built on `profile-family`).
+
+## D33. CareWatch visual theme (from the Stitch design)
+- **Chosen:** The app theme now comes from the Stitch export `flutter_design_tokens.md`: light and dark colour schemes, amber warning colours (as a theme extension), a type scale, 16 dp cards, 12 dp buttons and fields, 48 dp minimum tap targets. File: `app/lib/theme/carewatch_theme.dart`. The app follows the phone's light/dark setting.
+- **What the export contained:** [Certain] Tokens only (colours, text styles, spacing). No screen layouts. So this changes how every screen looks, but not where things sit. A new layout would need screenshots or a layout spec.
+- **Fonts:** Libre Franklin (headings), Source Sans 3 (text), Source Code Pro (GPS coordinates), loaded with `google_fonts`. [Certain] The fonts download once, then are cached. Offline on the very first run the system font is used. Nothing breaks. Free, no key.
+- **Status colours:** Hard-coded red/green/orange replaced by theme colours: connected = primary, searching = warning, lost or stale = error, idle = outline. [Certain] This keeps contrast correct in dark mode.
+- **Rejected:** Bundling the font files in the app. [Likely] Better for a product (works offline, no runtime download) but I cannot download them in my sandbox. Easy later: put the .ttf files in `assets/fonts` and list them in `pubspec.yaml`.
+- **Package version:** `google_fonts ^6.2.1` unverified. If `pub get` rejects it, adjust.
+- **Status:** Written without compiling. On branch `carewatch-theme` (built on `medical-battery-name`).

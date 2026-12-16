@@ -9,6 +9,7 @@ import '../widgets/location_map.dart';
 import '../services/family_service.dart';
 import '../models/profile.dart';
 import '../services/profile_service.dart';
+import '../theme/carewatch_theme.dart';
 import 'family_profile_screen.dart';
 
 class FamilyScreen extends StatefulWidget {
@@ -72,7 +73,7 @@ class _FamilyScreenState extends State<FamilyScreen> {
           ),
           Card(
             child: ListTile(
-              leading: Icon(Icons.favorite, color: stale ? Colors.red : Colors.green),
+              leading: Icon(Icons.favorite, color: stale ? Theme.of(context).colorScheme.error : Theme.of(context).colorScheme.primary),
               title: Text(v == null
                   ? 'Waiting for data…'
                   : stale
@@ -110,7 +111,8 @@ class _FamilyScreenState extends State<FamilyScreen> {
                       'Location',
                       '${v.lat!.toStringAsFixed(4)}, ${v.lon!.toStringAsFixed(4)}',
                       onTap: () => openInMaps(v.lat!, v.lon!),
-                      hint: 'Tap to open in Maps')
+                      hint: 'Tap to open in Maps',
+                    mono: true)
                   : _Tile('Location', 'No GPS fix'),
             ),
             if (v.gpsFix) ...[
@@ -166,8 +168,9 @@ class _TileRow extends StatelessWidget {
 }
 
 class _Tile extends StatelessWidget {
-  const _Tile(this.label, this.value, {this.onTap, this.hint});
+  const _Tile(this.label, this.value, {this.onTap, this.hint, this.mono = false});
   final String label, value;
+  final bool mono;
   final VoidCallback? onTap;
   final String? hint;
 
@@ -186,7 +189,10 @@ class _Tile extends StatelessWidget {
             children: [
               Text(label, style: theme.textTheme.labelMedium),
               const SizedBox(height: 4),
-              Text(value, style: theme.textTheme.titleLarge),
+              Text(value,
+                  style: mono
+                      ? careWatchMono(theme.textTheme.titleMedium)
+                      : theme.textTheme.titleLarge),
               if (onTap != null && hint != null) ...[
                 const SizedBox(height: 4),
                 Text(hint!,

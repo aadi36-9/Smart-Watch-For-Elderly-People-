@@ -10,6 +10,7 @@ import 'screens/home_screen.dart';
 import 'screens/name_gate_screen.dart';
 import 'screens/role_screen.dart';
 import 'services/app_config.dart';
+import 'theme/carewatch_theme.dart';
 import 'services/app_settings.dart';
 import 'services/cloud_sink.dart';
 import 'services/composite_cloud_sink.dart';
@@ -55,7 +56,9 @@ class ElderWatchApp extends StatelessWidget {
     final role = context.watch<AppSettings>().role;
     return MaterialApp(
       title: 'ElderWatch',
-      theme: ThemeData(colorSchemeSeed: Colors.teal, useMaterial3: true),
+      theme: careWatchTheme(Brightness.light),
+      darkTheme: careWatchTheme(Brightness.dark),
+      themeMode: ThemeMode.system,
       home: switch (role) {
         AppRole.none => const RoleScreen(),
         AppRole.elder => const _ElderRoot(),
