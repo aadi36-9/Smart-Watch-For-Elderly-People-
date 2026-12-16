@@ -71,7 +71,7 @@ class _FamilyScreenState extends State<FamilyScreen> {
         selectedIndex: _tab,
         onDestinationSelected: (i) => setState(() => _tab = i),
         destinations: [
-          const NavigationDestination(icon: Icon(Icons.monitoring), label: 'Overview'),
+          const NavigationDestination(icon: Icon(Icons.dashboard), label: 'Overview'),
           NavigationDestination(
             icon: Badge(
                 isLabelVisible: criticalCount > 0,
