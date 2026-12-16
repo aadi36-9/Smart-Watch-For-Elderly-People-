@@ -44,6 +44,7 @@ class FirestoreCloudSink implements CloudSink {
         'gpsFix': v.gpsFix,
         'fall': v.fallActive,
         'battery': v.battery,
+        'steps': v.steps,
         'at': ms,
       });
       final minute = ms ~/ 60000;

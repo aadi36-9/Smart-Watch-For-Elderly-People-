@@ -52,8 +52,9 @@ struct __attribute__((packed)) VitalsPacket {
   int32_t lon;
   uint8_t battery;
   uint16_t seq;
-};  // 17 bytes
-static_assert(sizeof(VitalsPacket) == 17, "VitalsPacket must be 17 bytes");
+  uint16_t steps;  // v2: steps since boot, wraps at 65535
+};  // 19 bytes
+static_assert(sizeof(VitalsPacket) == 19, "VitalsPacket must be 19 bytes");
 
 struct __attribute__((packed)) AlertPacket {
   uint8_t type;
@@ -185,10 +186,25 @@ void updateHeartRate() {
   if (lastBeatMs && millis() - lastBeatMs > 5000) bpmAvg = 0;  // stale
 }
 
+// ---------- Step counter (approximate, software peak detection, D27) ----------
+uint16_t stepCount = 0;
+float stepAvg = 1.0f;          // slow average of |a| in g (gravity baseline)
+bool stepAbove = false;
+unsigned long lastStepMs = 0;
+#define STEP_RISE_G 0.12f      // must rise this far above baseline to count
+#define STEP_MIN_GAP_MS 300    // max ~3.3 steps/s, rejects jitter
+void updateSteps(float g, unsigned long now) {
+  stepAvg += 0.02f * (g - stepAvg);
+  bool above = (g - stepAvg) > STEP_RISE_G;
+  if (above && !stepAbove && now - lastStepMs > STEP_MIN_GAP_MS) { stepCount++; lastStepMs = now; }
+  stepAbove = above;
+}
+
 void updateFall() {
   float g;
   if (!readAccelG(g)) return;
   unsigned long now = millis();
+  updateSteps(g, now);
   if (fallState == F_IDLE) {
     if (g > FALL_IMPACT_G) { fallState = F_WATCH_STILL; fallStageStart = now; fallMaxDev = 0; }
   } else {
@@ -216,7 +232,7 @@ void checkAlerts(bool worn, float tempC) {
 
 void sendVitals(bool worn, float tempC) {
   VitalsPacket p;
-  p.ver = 1;
+  p.ver = 2;
   p.flags = (worn ? 1 : 0) | (gps.location.isValid() ? 2 : 0) | (millis() < fallActiveUntil ? 4 : 0);
   p.hr = (uint8_t)(bpmAvg + 0.5f);
   p.spo2 = 0;
@@ -225,6 +241,7 @@ void sendVitals(bool worn, float tempC) {
   p.lon = gps.location.isValid() ? (int32_t)(gps.location.lng() * 1e6) : 0;
   p.battery = 255;  // no fuel gauge specified
   p.seq = seqNo++;
+  p.steps = stepCount;
   vitalsChar->setValue((uint8_t *)&p, sizeof(p));
   if (bleConnected) vitalsChar->notify();
 }

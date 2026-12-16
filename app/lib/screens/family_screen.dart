@@ -73,6 +73,11 @@ class _FamilyScreenState extends State<FamilyScreen> {
             ),
             const SizedBox(height: 12),
             _TileRow(
+              left: _Tile('SpO2', v.spo2 == 0 ? '--' : '${v.spo2} %'),
+              right: _Tile('Steps', v.steps == null ? '--' : '${v.steps}'),
+            ),
+            const SizedBox(height: 12),
+            _TileRow(
               left: _Tile('Watch worn', v.worn ? 'Yes' : 'No'),
               right: v.gpsFix
                   ? _Tile(

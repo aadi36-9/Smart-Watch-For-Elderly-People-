@@ -56,6 +56,7 @@ class FamilyService extends ChangeNotifier {
         fallActive: d['fall'] == true,
         battery: d['battery'] as int?,
         seq: 0,
+        steps: d['steps'] as int?,
         receivedAt: DateTime.fromMillisecondsSinceEpoch((d['at'] ?? 0) as int),
       );
       joined = true;

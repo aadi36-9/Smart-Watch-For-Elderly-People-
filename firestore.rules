@@ -12,7 +12,7 @@ service cloud.firestore {
       allow create, update: if col in ['live', 'hist', 'alerts']
         && request.resource.data.keys().hasOnly(
              ['hr', 'spo2', 'tempC', 'lat', 'lon', 'worn', 'gpsFix',
-              'fall', 'battery', 'at', 'type', 'value']);
+              'fall', 'battery', 'steps', 'at', 'type', 'value']);
       allow delete: if false;
     }
   }

@@ -192,7 +192,7 @@ class WatchService extends ChangeNotifier {
       final t = _demoTick++;
       _handleVitals(Vitals(
         heartRate: 72 + (8 * sin(t / 8)).round(),
-        spo2: 0,
+        spo2: 96 + (2 * sin(t / 15)).round(),
         tempC: 36.6 + 0.2 * sin(t / 20),
         lat: 20.5937, // generic demo coordinates
         lon: 78.9629,
@@ -201,6 +201,7 @@ class WatchService extends ChangeNotifier {
         fallActive: false,
         battery: null,
         seq: t,
+        steps: t * 2,
         receivedAt: DateTime.now(),
       ));
     });

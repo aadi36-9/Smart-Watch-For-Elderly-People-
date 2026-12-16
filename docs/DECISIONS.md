@@ -220,3 +220,15 @@ Confidence tags: **[Certain]** hard fact, **[Likely]** strong inference, **[Gues
 - **Cost:** [Certain] Still zero. Same OSM tiles. [Likely] More panning means more tile requests. Fine for a prototype; OSM's public server is not for heavy use.
 - **Pin fix:** marker anchored at its tip (`Alignment.topCenter`) so the point sits on the real coordinate.
 - **Status:** Written without compiling. On branch `osm-map-interactive` (built on `osm-map`).
+
+## D27. Packet v2: step count added; tracked variables confirmed
+- **Tracked list (confirmed by AP):** heart rate (BPM), SpO2, body temperature, fall detection, step counter.
+- **Chosen:** Vitals packet v2 is 19 bytes. New field: `steps` (u16, offset 17). Version byte is 2. The app still parses v1 (17 bytes) so an older watch build does not break it. Steps show as `--` on a v1 watch.
+- **Why u16:** [Certain] 65535 steps covers a day. It wraps; the app shows the raw value. Reset is "since watch boot", not "since midnight". The watch has no clock, so a true daily count needs the phone to compute differences. [Likely] A later step: phone stores the first value of the day.
+- **Why only one new field:** [Certain] HR, SpO2, temperature and fall were already in v1 (SpO2 byte existed, fall is a flag plus an alert). Only steps was missing.
+- **Step counting method:** software peak detection on accelerometer magnitude. Slow average removes gravity. A rise of 0.12 g above it counts one step, at least 300 ms apart. [Likely] Approximate. Over- or under-counts on arm swing, shaking and slow walking. Not medical grade. Say so in the viva.
+- **SpO2 status:** [Certain] The packet field and both UI tiles exist. The firmware still sends 0 (shown as `--`). The MAX30102 SpO2 calculation is not written. [Guessing] Needs the SparkFun algorithm on a red/IR buffer. Wrist readings are unreliable. Teammates decide whether to attempt it.
+- **Temperature status:** [Certain] Firmware is still a stub returning "no reading" until the sensor is confirmed (D12, D24).
+- **Cloud:** `steps` added to the live document and to `firestore.rules` allowed keys. [Certain] Rules must be republished or family writes of the live doc will be rejected. Steps are fitness data, low sensitivity.
+- **Demo mode:** now sends fake SpO2 (about 96%) and rising steps so the new tiles can be tested without hardware.
+- **Status:** Written without compiling. On branch `packet-v2` (built on `osm-map-interactive`).

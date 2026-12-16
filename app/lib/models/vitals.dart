@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-/// 17-byte vitals packet. Layout: docs/BLE_PROTOCOL.md
+/// 17-byte (v1) or 19-byte (v2, adds steps) vitals packet. Layout: docs/BLE_PROTOCOL.md
 class Vitals {
   final int heartRate; // bpm, 0 = no reading
   final int spo2; // %, 0 = not measured
@@ -12,6 +12,7 @@ class Vitals {
   final bool fallActive;
   final int? battery; // null = unknown
   final int seq;
+  final int? steps; // null = old watch firmware (v1 packet)
   final DateTime receivedAt;
 
   Vitals({
@@ -25,11 +26,15 @@ class Vitals {
     required this.fallActive,
     required this.battery,
     required this.seq,
+    this.steps,
     required this.receivedAt,
   });
 
   static Vitals? parse(List<int> bytes) {
-    if (bytes.length < 17 || bytes[0] != 1) return null;
+    if (bytes.isEmpty) return null;
+    final ver = bytes[0];
+    if (ver != 1 && ver != 2) return null;
+    if (bytes.length < (ver == 2 ? 19 : 17)) return null;
     final d = ByteData.sublistView(Uint8List.fromList(bytes));
     final flags = d.getUint8(1);
     final temp = d.getInt16(4, Endian.little);
@@ -46,6 +51,7 @@ class Vitals {
       fallActive: flags & 4 != 0,
       battery: batt == 255 ? null : batt,
       seq: d.getUint16(15, Endian.little),
+      steps: ver == 2 ? d.getUint16(17, Endian.little) : null,
       receivedAt: DateTime.now(),
     );
   }

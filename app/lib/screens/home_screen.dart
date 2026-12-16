@@ -65,6 +65,12 @@ class HomeScreen extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           _TileRow(
+            left: _Tile('SpO2',
+                v == null || v.spo2 == 0 ? '--' : '${v.spo2} %'),
+            right: _Tile('Steps', v?.steps == null ? '--' : '${v!.steps}'),
+          ),
+          const SizedBox(height: 12),
+          _TileRow(
             left: _Tile('Worn', v == null ? '--' : (v.worn ? 'Yes' : 'No')),
             right: v?.gpsFix == true
                 ? _Tile(
